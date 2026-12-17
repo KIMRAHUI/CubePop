@@ -1,0 +1,61 @@
+CUBEPOP — Third-Party Software Notices & License Attribution
+=============================================================
+
+CubePop is a non-commercial portfolio / research demo. Its own application
+code is MIT-licensed (see LICENSE). The third-party materials below keep their
+original licenses.
+
+1. Stability AI Stable Fast 3D (SF3D)
+   - Source: https://github.com/Stability-AI/stable-fast-3d
+   - Model Weights: https://huggingface.co/stabilityai/stable-fast-3d
+   - License: Stability AI Community License (copy: vendor/sf3d_repo/LICENSE.md)
+   - Location in this repository: vendor/sf3d_repo/
+
+   This Stability AI Model is licensed under the Stability AI Community License, Copyright © Stability AI Ltd. All Rights Reserved
+
+   Powered by Stability AI.
+
+   Modifications made by CubePop to the Stability AI Materials
+   (Windows MSVC-free & 8GB VRAM local inference):
+     * vendor/sf3d_repo/sf3d/models/mesh.py: Replaced the C++ uv_unwrapper
+       extension with a Windows pre-built `xatlas` UV parameterization wrapper.
+     * vendor/sf3d_repo/sf3d/system.py: Replaced the C++ texture_baker
+       extension with OpenCV `cv2.fillConvexPoly` triangle rasterization +
+       vectorized PyTorch CUDA barycentric interpolation, and 65,536-point
+       chunked triplane decoding to prevent 8GB VRAM WDDM paging.
+     * Removed the unused `demo_files/` folder and the ComfyUI `__init__.py`
+       integration.
+
+1b. Stability AI Stable Point Aware 3D (SPAR3D)
+   - Source: https://github.com/Stability-AI/stable-point-aware-3d (commit fdc311b)
+   - Model Weights: https://huggingface.co/stabilityai/stable-point-aware-3d
+   - License: Stability AI Community License (copy: vendor/spar3d_repo/LICENSE.md)
+   - Location in this repository: vendor/spar3d_repo/
+
+   This Stability AI Model is licensed under the Stability AI Community License, Copyright © Stability AI Ltd. All Rights Reserved
+
+   Powered by Stability AI.
+
+   Modifications made by CubePop to the Stability AI Materials:
+     * vendor/spar3d_repo/spar3d/models/mesh.py: `xatlas` fallback for the C++
+       uv_unwrapper extension (MSVC-free Windows install).
+     * vendor/spar3d_repo/spar3d/system.py: OpenCV + PyTorch CUDA fallback for
+       the C++ texture_baker extension, and 65,536-point chunked triplane
+       decoding for 8GB VRAM GPUs.
+     * vendor/spar3d_repo/spar3d/utils.py: removed the module-level
+       `transparent_background` import (CubePop removes backgrounds with rembg).
+     * Only the `spar3d/` package, `load/` tetrahedra grid, LICENSE.md and
+       README.md are included; demo files, ComfyUI node, Gradio demo and the C++
+       extension sources were left out.
+
+2. Stability AI SDXL-Turbo
+   - Model Weights: https://huggingface.co/stabilityai/sdxl-turbo
+   - License: Stability AI license tagged `sai-nc-community` on the model card
+     (free for non-commercial / research use; commercial use requires a
+     license from Stability AI — see https://stability.ai/license).
+   - Downloaded at runtime via Hugging Face Diffusers; no weights are bundled
+     in this repository.
+
+3. Front-end libraries loaded from CDN at runtime (not bundled)
+   - three.js r164 (MIT) — https://github.com/mrdoob/three.js
+   - Google <model-viewer> 3.5 (Apache-2.0) — https://github.com/google/model-viewer

@@ -1,0 +1,713 @@
+
+:root {
+  --maison-bg: #FFFFFF;
+  --maison-ivory: #FAF8F5;
+  --maison-stone: #F3EFE8;
+  --maison-noir: #2B2019;
+  --maison-espresso: #3B2B21;
+  --maison-espresso-hover: #513C2E;
+  --maison-muted: #6E6A63;
+  --maison-border: #E5E1D8;
+  --maison-gold: #B89B5E;
+}
+
+/* Global Canvas */
+body, .gradio-container {
+  background-color: var(--maison-bg) !important;
+  color: var(--maison-noir) !important;
+  font-family: 'Inter', 'Noto Sans KR', -apple-system, sans-serif !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  max-width: 100% !important;
+}
+
+.gradio-container > .main,
+.gradio-container .contain {
+  max-width: 100% !important;
+  padding: 0 !important;
+}
+
+footer {
+  display: none !important;
+}
+
+/* Announcement Ribbon */
+.maison-ribbon {
+  width: 100%;
+  background: var(--maison-espresso);
+  color: #FAF8F5;
+  text-align: center;
+  padding: 9px 16px;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+/* Flagship Header */
+.maison-header {
+  width: 100%;
+  background: #FFFFFF;
+  border-bottom: 1px solid #E5E1D8;
+  padding: 28px 24px 20px 24px;
+  text-align: center;
+}
+
+.maison-wordmark {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 38px;
+  font-weight: 500;
+  letter-spacing: 0.34em;
+  color: #111111;
+  margin: 0;
+  line-height: 1.1;
+  padding-left: 0.34em;
+}
+
+.maison-tagline {
+  font-size: 10.5px;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: #7D766B;
+  margin-top: 8px;
+}
+
+/* Main Content Wrapper */
+.maison-shell {
+  max-width: 1420px !important;
+  margin: 0 auto !important;
+  padding: 0 32px 48px 32px !important;
+}
+
+/* Dior-style Right-Aligned Luxury Bookmark Navigation Tabs */
+.maison-tabs .tab-nav,
+.maison-tabs [role="tablist"] {
+  display: flex !important;
+  justify-content: flex-end !important;
+  align-items: flex-end !important;
+  gap: 8px !important;
+  border-bottom: 1px solid #DDD7CC !important;
+  background: transparent !important;
+  padding: 4px 0 0 0 !important;
+  margin-bottom: 24px !important;
+  width: 100% !important;
+}
+
+.maison-tabs .tab-nav > button,
+.maison-tabs [role="tablist"] > button {
+  background: #FAF8F5 !important;
+  border: 1px solid #E5E1D8 !important;
+  border-bottom: none !important;
+  border-top: 2px solid transparent !important;
+  border-radius: 0 !important;
+  color: #8A8377 !important;
+  font-family: 'Inter', 'Noto Sans KR', sans-serif !important;
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.20em !important;
+  text-transform: uppercase !important;
+  padding: 11px 22px 12px 22px !important;
+  margin-bottom: -1px !important;
+  transition: all 0.2s ease !important;
+  box-shadow: none !important;
+}
+
+.maison-tabs .tab-nav > button:hover,
+.maison-tabs [role="tablist"] > button:hover {
+  color: #111111 !important;
+  background: #FFFFFF !important;
+  border-top: 2px solid #D4C39A !important;
+}
+
+.maison-tabs .tab-nav > button:focus,
+.maison-tabs .tab-nav > button:focus-visible,
+.maison-tabs [role="tablist"] > button:focus,
+.maison-tabs [role="tablist"] > button:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.maison-tabs .tab-nav > button.selected,
+.maison-tabs [role="tablist"] > button.selected {
+  color: #111111 !important;
+  font-weight: 600 !important;
+  background: #FFFFFF !important;
+  border: 1px solid #DDD7CC !important;
+  border-top: 2.5px solid #B89B5E !important;
+  border-bottom: 2px solid #FFFFFF !important;
+  outline: none !important;
+}
+
+/* Editorial Section Headers */
+.atelier-eyebrow {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #8A8377;
+  margin: 0 0 6px 0;
+}
+
+.atelier-title {
+  font-family: 'Cormorant Garamond', 'Noto Serif KR', Georgia, serif;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: #111111;
+  margin: 0 0 8px 0;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+
+.atelier-subtitle {
+  font-size: 13.5px;
+  color: #3D3933;
+  line-height: 1.75;
+  margin: 0 0 18px 0;
+  word-break: keep-all;
+}
+
+.editorial-caption {
+  background: #FFFFFF;
+  border: 1px solid #E5E1D8;
+  border-left: 3px solid #B89B5E;
+  padding: 14px 16px;
+  margin: 10px 0 4px 0;
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: #3A3630;
+  word-break: keep-all;
+}
+
+.editorial-caption .cap-head {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8A6D3B;
+  margin-bottom: 8px;
+}
+
+.editorial-caption .cap-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.editorial-caption .cap-row:last-child {
+  margin-bottom: 0;
+}
+
+.editorial-caption .cap-tag {
+  flex-shrink: 0;
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 7px;
+  letter-spacing: 0.04em;
+  margin-top: 2px;
+}
+
+.editorial-caption .cap-tag.ok {
+  background: #F4EFE4;
+  color: #7D6231;
+  border: 1px solid #E2D5BA;
+}
+
+.editorial-caption .cap-tag.no {
+  background: #F3F2F0;
+  color: #5C5852;
+  border: 1px solid #DDD9D2;
+}
+
+.prompt-tip {
+  font-size: 12.5px;
+  color: #4A453E;
+  line-height: 1.65;
+  margin: 4px 0 12px 0;
+  word-break: keep-all;
+}
+
+/* Clean Dior-style Accordion (removes Gradio harsh black focus border) */
+.atelier-panel .accordion {
+  background: #FFFFFF !important;
+  border: 1px solid #E5E1D8 !important;
+  border-radius: 0px !important;
+  padding: 12px 16px !important;
+  margin: 8px 0 12px 0 !important;
+}
+
+.atelier-panel .accordion > button.label-wrap,
+.atelier-panel .accordion > button.label-wrap:focus,
+.atelier-panel .accordion > button.label-wrap:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+  border: none !important;
+  background: transparent !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: #111111 !important;
+  padding: 2px 0 !important;
+}
+
+.prompt-box textarea {
+  font-size: 12.5px !important;
+  line-height: 1.65 !important;
+  color: #262320 !important;
+  background: #FAF8F5 !important;
+  border: 1px solid #E5E1D8 !important;
+  padding: 10px 12px !important;
+  overflow-y: auto !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+.prompt-box textarea::-webkit-scrollbar,
+.atelier-panel::-webkit-scrollbar,
+.atelier-panel *::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.atelier-panel,
+.atelier-panel * {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+/* 3-Step Luxury Wizard Stepper */
+.wizard-stepper {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 18px;
+  border-bottom: none;
+  padding-bottom: 4px;
+}
+
+.wizard-step {
+  text-align: center;
+  padding: 6px 4px 8px 4px;
+  border-bottom: 2px solid transparent;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: #9A9388;
+  font-weight: 500;
+}
+
+.wizard-step.active {
+  color: #111111;
+  font-weight: 700;
+  border-bottom: 2px solid #B89B5E;
+}
+
+.wizard-step.done {
+  color: #6E675F;
+}
+
+.wizard-nav-row {
+  margin-top: 16px !important;
+  padding-top: 10px !important;
+  border-top: none !important;
+}
+
+/* Exact 700px locked height across all 3 wizard steps & right 3D/Video preview stages */
+.wizard-panel {
+  height: 700px !important;
+  min-height: 700px !important;
+  max-height: 700px !important;
+  overflow-y: auto !important;
+  flex-wrap: nowrap !important;
+  box-sizing: border-box !important;
+}
+
+.atelier-panel .source-selection {
+  display: none !important;
+}
+
+.atelier-panel .wrap .or,
+.atelier-panel .upload-text .or {
+  display: none !important;
+}
+
+.atelier-panel .image-container .upload-container,
+.atelier-panel .file-preview-holder,
+.atelier-panel [data-testid="file"] .wrap {
+  padding-top: 22px !important;
+}
+
+.wizard-step-body {
+  flex: 1 1 auto !important;
+  min-height: 575px !important;
+  height: auto !important;
+  flex-wrap: nowrap !important;
+  padding: 0 !important;
+  gap: 10px !important;
+  justify-content: flex-start !important;
+}
+
+.wizard-step-body > * {
+  flex-shrink: 0 !important;
+}
+
+.wizard-nav-row {
+  margin-top: auto !important;
+  padding-top: 10px !important;
+  border-top: none !important;
+}
+
+.stage-col {
+  height: 700px !important;
+  min-height: 700px !important;
+  max-height: 700px !important;
+  flex-wrap: nowrap !important;
+  justify-content: flex-start !important;
+  gap: 0px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.stage-col .maison-cta-primary,
+.stage-col .maison-cta-secondary {
+  margin-top: 10px !important;
+}
+
+.stage-col .html-container,
+.stage-col .prose {
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+}
+
+.gradio-container *:focus,
+.gradio-container *:focus-visible,
+.cubepop-stage-frame:focus,
+.cubepop-stage-frame iframe:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.stage-col,
+.stage-col *,
+.cubepop-stage-frame {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+.stage-col::-webkit-scrollbar,
+.stage-col *::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.stage-col .block,
+.stage-col .form {
+  border: none !important;
+  overflow: hidden !important;
+}
+
+/* Minimal luxury loading state: silence left-panel noise, show clean centered bar below stage copy */
+.atelier-panel .wrap.default,
+.atelier-panel .wrap.translucent,
+.atelier-panel .progress-level,
+.atelier-panel .meta-text,
+.atelier-panel .meta-text-center,
+.atelier-panel .eta-bar {
+  display: none !important;
+}
+
+.stage-col .eta-bar,
+.stage-col .meta-text,
+.stage-col .meta-text-center,
+.stage-col .progress-level,
+.stage-col .progress-text {
+  display: none !important;
+}
+
+@keyframes maisonEmblemRipple {
+  0% {
+    transform: scale(1);
+    opacity: 0.78;
+  }
+  70% {
+    opacity: 0.16;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+@keyframes maisonEmblemBreath {
+  0%, 100% {
+    transform: rotate(45deg) scale(0.95);
+    border-color: #B89B5E;
+  }
+  50% {
+    transform: rotate(45deg) scale(1.06);
+    border-color: var(--maison-espresso);
+  }
+}
+
+@keyframes maisonOverlayRipple {
+  0% {
+    transform: translate(-50%, -50%) rotate(45deg) scale(0.85);
+    opacity: 0.78;
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(45deg) scale(2.2);
+    opacity: 0;
+  }
+}
+
+@keyframes maisonOverlayBreath {
+  0%, 100% {
+    transform: translate(-50%, -50%) rotate(45deg) scale(0.94);
+  }
+  50% {
+    transform: translate(-50%, -50%) rotate(45deg) scale(1.06);
+  }
+}
+
+/* When the empty gallery stage is visible, animate its EXISTING diamond emblem directly */
+.stage-col:has(.cubepop-emblem) .wrap.default,
+.stage-col:has(.cubepop-emblem) .wrap.translucent {
+  display: none !important;
+}
+
+.stage-col:has(.wrap.default) .cubepop-emblem,
+.stage-col:has(.wrap.translucent) .cubepop-emblem {
+  animation: maisonEmblemBreath 2.1s ease-in-out infinite !important;
+}
+
+.stage-col:has(.wrap.default) .cubepop-emblem::before,
+.stage-col:has(.wrap.translucent) .cubepop-emblem::before,
+.stage-col:has(.wrap.default) .cubepop-emblem::after,
+.stage-col:has(.wrap.translucent) .cubepop-emblem::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: -1px !important;
+  border: 1px solid #B89B5E !important;
+  pointer-events: none !important;
+  animation: maisonEmblemRipple 2.1s cubic-bezier(0.22, 0.61, 0.36, 1) infinite !important;
+}
+
+.stage-col:has(.wrap.default) .cubepop-emblem::after,
+.stage-col:has(.wrap.translucent) .cubepop-emblem::after {
+  animation-delay: 1.05s !important;
+}
+
+/* Keep stage 100% crisp (no milky blur or opacity dimming) during generation */
+.stage-col .pending,
+.stage-col .generating,
+.stage-col .translucent {
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+/* When regenerating over an existing 3D model / video, show a crisp transparent-backdrop diamond ripple */
+.stage-col:not(:has(.cubepop-emblem)) .wrap.default,
+.stage-col:not(:has(.cubepop-emblem)) .wrap.translucent {
+  position: absolute !important;
+  inset: 0 !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding: 0 !important;
+}
+
+.stage-col:not(:has(.cubepop-emblem)) .wrap.default::before,
+.stage-col:not(:has(.cubepop-emblem)) .wrap.translucent::before {
+  content: "" !important;
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: 72px !important;
+  height: 72px !important;
+  border: 1px solid #B89B5E !important;
+  pointer-events: none !important;
+  animation: maisonOverlayRipple 2.1s cubic-bezier(0.22, 0.61, 0.36, 1) infinite !important;
+}
+
+.stage-col:not(:has(.cubepop-emblem)) .wrap.default::after,
+.stage-col:not(:has(.cubepop-emblem)) .wrap.translucent::after {
+  content: "" !important;
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: 64px !important;
+  height: 64px !important;
+  border: 1.5px solid var(--maison-espresso) !important;
+  background: rgba(255, 255, 255, 0.85) !important;
+  box-shadow: inset 0 0 0 13px rgba(250, 248, 245, 0.94), inset 0 0 0 14px #B89B5E !important;
+  pointer-events: none !important;
+  animation: maisonOverlayBreath 2.1s ease-in-out infinite !important;
+}
+
+.atelier-divider {
+  height: 1px;
+  background: #E5E1D8;
+  margin: 22px 0;
+  border: none;
+}
+
+.pc-bridge-hidden {
+  display: none !important;
+}
+
+/* Atelier Left Panel */
+.atelier-panel {
+  background: #FAF8F5 !important;
+  border: 1px solid #E5E1D8 !important;
+  border-radius: 0px !important;
+  padding: 26px 24px !important;
+}
+
+/* Remove default bubbly corners across Gradio controls */
+.gradio-container .block,
+.gradio-container .form,
+.gradio-container input,
+.gradio-container select,
+.gradio-container textarea,
+.gradio-container .wrap,
+.gradio-container .accordion,
+.gradio-container button {
+  border-radius: 0px !important;
+}
+
+.gradio-container .block {
+  box-shadow: none !important;
+  border-color: #E5E1D8 !important;
+}
+
+.gradio-container label span,
+.gradio-container .block-info {
+  font-size: 11px !important;
+  letter-spacing: 0.08em !important;
+  color: #3E3B36 !important;
+}
+
+/* Primary Couture Espresso Button */
+button.primary,
+.maison-cta-primary button {
+  background: var(--maison-espresso) !important;
+  color: #FFFFFF !important;
+  border: 1px solid var(--maison-espresso) !important;
+  font-family: 'Inter', 'Noto Sans KR', sans-serif !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.24em !important;
+  text-transform: uppercase !important;
+  padding: 15px 22px !important;
+  transition: all 0.22s ease !important;
+  box-shadow: none !important;
+}
+
+button.primary:hover,
+.maison-cta-primary button:hover {
+  background: var(--maison-espresso-hover) !important;
+  border-color: var(--maison-espresso-hover) !important;
+}
+
+/* Secondary Architectural Outline Button */
+button.secondary,
+.maison-cta-secondary button {
+  background: #FFFFFF !important;
+  color: var(--maison-espresso) !important;
+  border: 1px solid var(--maison-espresso) !important;
+  font-family: 'Inter', 'Noto Sans KR', sans-serif !important;
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.20em !important;
+  text-transform: uppercase !important;
+  padding: 12px 18px !important;
+  transition: all 0.2s ease !important;
+  box-shadow: none !important;
+}
+
+button.secondary:hover,
+.maison-cta-secondary button:hover {
+  background: var(--maison-espresso) !important;
+  color: #FFFFFF !important;
+}
+
+/* Status Pill */
+.maison-status {
+  border-left: 2px solid #B89B5E;
+  background: #FFFFFF;
+  border-top: 1px solid #ECE8E0;
+  border-right: 1px solid #ECE8E0;
+  border-bottom: 1px solid #ECE8E0;
+  padding: 12px 16px;
+  font-size: 12.5px;
+  color: #2C2A26;
+  line-height: 1.55;
+}
+
+.maison-status.error {
+  border-left-color: #991B1B;
+  color: #7F1D1D;
+}
+
+/* GPU Badge */
+.gpu-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: #4A4640;
+  background: #FFFFFF;
+  border: 1px solid #E5E1D8;
+  padding: 8px 12px;
+  margin-top: 6px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.gpu-dot {
+  width: 7px;
+  height: 7px;
+  background: #B89B5E;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* Stage Caption */
+.stage-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 2px 0 2px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: #7D766B;
+}
+
+/* Footer */
+.maison-footer {
+  border-top: 1px solid #E5E1D8;
+  margin-top: 40px;
+  padding: 28px 24px 36px 24px;
+  text-align: center;
+  background: #FAF8F5;
+}
+
+.maison-footer .f-brand {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 18px;
+  letter-spacing: 0.30em;
+  color: #111111;
+  margin-bottom: 8px;
+}
+
+.maison-footer .f-meta {
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #8A8377;
+}

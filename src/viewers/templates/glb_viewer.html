@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: {{bg_color}};
+      font-family: 'Inter', -apple-system, sans-serif;
+    }
+    model-viewer {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 35%, {{rad_highlight}}, transparent 68%), {{bg_color}};
+      --poster-color: transparent;
+      outline: none !important;
+    }
+    *:focus, *:focus-visible {
+      outline: none !important;
+    }
+    model-viewer:focus, model-viewer:focus-visible {
+      outline: none !important;
+    }
+    .badge-top {
+      position: absolute;
+      top: 18px;
+      left: 20px;
+      font-size: 10px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: {{hud_fg}};
+      pointer-events: none;
+    }
+    .hint {
+      position: absolute;
+      bottom: 16px;
+      left: 20px;
+      color: {{hud_fg}};
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      background: {{hud_bg}};
+      border: 1px solid {{hud_border}};
+      padding: 7px 12px;
+      pointer-events: none;
+      backdrop-filter: blur(8px);
+    }
+  </style>
+</head>
+<body>
+  <div class="badge-top">MAISON CUBEPOP · 3D SCULPTURE</div>
+  <model-viewer
+    id="mv"
+    src="{{data_uri}}"
+    alt="Generated 3D Character"
+    camera-controls
+    {{auto_attr}}
+    auto-rotate-delay="0"
+    rotation-per-second="18deg"
+    shadow-intensity="0.55"
+    shadow-softness="1.0"
+    exposure="{{exposure}}"
+    tone-mapping="{{tone_mapping}}"
+    interaction-prompt="none"
+  ></model-viewer>
+  <div class="hint">DRAG: ORBIT 360° · SCROLL: ZOOM · RIGHT-CLICK: PAN</div>
+  <script>
+    // 360° 전 방향의 부드러운 스튜디오 라이트박스 환경을 생성하여 밑면과 후면도 고르게 밝힙니다
+    (function() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 0, c.height);
+      grad.addColorStop(0.0, '#ffffff');
+      grad.addColorStop(0.45, '#f8f6f2');
+      grad.addColorStop(0.55, '#ece9e2');
+      grad.addColorStop(1.0, '#dfd9ce');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      // 상단 전면, 측면 및 부드러운 하단 반사광을 위한 소프트 스튜디오 패널
+      const boxes = [
+        [120, 58, 120, 48, 'rgba(255,255,255,0.95)'],
+        [360, 72, 110, 44, 'rgba(255,252,246,0.85)'],
+        [256, 210, 220, 42, 'rgba(255,255,255,0.65)']
+      ];
+      for (const [x, y, w, h, col] of boxes) {
+        ctx.fillStyle = col;
+        ctx.fillRect(x - w / 2, y - h / 2, w, h);
+      }
+      const mv = document.getElementById('mv');
+      if (mv) {
+        mv.environmentImage = c.toDataURL('image/png');
+      }
+    })();
+  </script>
+</body>
+</html>

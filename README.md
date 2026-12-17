@@ -1,0 +1,166 @@
+# CUBEPOP — Maison de 3D & Packaging Atelier
+
+![Python](https://img.shields.io/badge/Python-3.11-111111?style=flat-square)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.6%20CUDA%2012.4-111111?style=flat-square)
+![Gradio](https://img.shields.io/badge/Gradio-5.50-B89B5E?style=flat-square)
+![Three.js](https://img.shields.io/badge/Three.js-WebGL%203D-B89B5E?style=flat-square)
+![uv](https://img.shields.io/badge/Package%20Manager-uv-111111?style=flat-square)
+
+> 소비자용 8GB GPU(NVIDIA RTX 3060 Ti · Windows 11) 환경에서 유료 외부 API 없이 **AI 추론을 100% 로컬로 구동**하는 **3D 아트토이 생성 · 6종 패키징 3D 목업 · 9:16 릴스 홍보영상 스튜디오**  
+> Powered by Stability AI (`Stable Fast 3D`, `SDXL-Turbo`)
+
+---
+
+## Overview
+
+CubePop은 단일 이미지로부터 3D 아트토이 피규어(`.glb`)를 생성하고, 이를 6종의 3D 패키지 목업(`.glb` / `.png`)과 9:16 인스타그램 릴스 홍보영상(`.mp4`)으로 연결하는 통합 크리에이티브 웹 애플리케이션입니다.
+
+- **Local GPU Inference**: 모든 AI 추론(`SF3D`, `SDXL-Turbo`, `rembg`)이 로컬 8GB VRAM GPU 및 CPU에서 실행됩니다. *(브라우저 3D 뷰어 `Three.js` · `<model-viewer>` 및 웹폰트는 CDN을 사용하므로 인터넷 연결이 필요합니다.)*
+- **Target Environment**: Windows 11 · Python 3.11 · NVIDIA CUDA GPU (한글 배너 렌더링은 Windows 기본 글꼴 `맑은 고딕` 사용)
+- **3-Step Wizard UX**: 각 탭을 `01 → 02 → 03` 3단계 위저드로 구성해 복잡한 파라미터를 단계별로 정리했습니다.
+
+---
+
+## Core Modules
+
+### 01 · 3D Sculpture Atelier
+- **입력 가이드 프롬프트**: 오리지널 캐릭터 · 브랜드 마스코트용 영문·한글 프롬프트 원클릭 복사. 단일 이미지 3D 복원에 유리하도록 정면 구도, 단순하고 둥근 실루엣, 닫힌 몸체를 요구하고 꼬리 · 날개 · 망토 · 얇은 팔다리 · 떠 있는 부품을 금지해 뒷면 환각을 줄임
+- **로컬 3D 복원 (`Stability AI SF3D`)**: 단일 이미지에서 약 3초 만에 1K PBR UV 텍스처 `.glb` 모델 생성
+- **표면 후처리 & 스탠드 합성** (GPU 없이 실시간 재적용):
+  - `rembg` 알파 외곽선 클리닝(`alpha < 96` 잔여 테두리 제거) 및 소형 내부 구멍 선택 보간
+  - **입력 사진 색상 정리**: 입력 사진에서 뽑은 팔레트(Lab k-means)로 텍스처를 소프트 블렌딩(`sigma=14`) + 경계 보존 `bilateralFilter` — 색 틀어짐과 얼룩 노이즈를 줄이면서 그라데이션 유지
+  - **뒷면 색 보정**: 사진에 보이지 않는 뒷면의 탁하고 어두운 같은 계열 색을 몸통 색으로 정리
+  - 아트토이 PVC / 매트 / 유광 PBR 프리셋, 색감 모드(`Neutral / AgX / ACES` 톤매핑), 채도 조절, 오목부 입체 그늘(KD-tree 기반 AO), 전용 원형 받침대(Display Base) 합성
+
+### 02 · Packaging Boutique
+- **6종 실시간 Three.js 3D 패키지**:
+  - **향수 보틀**: 사각 유리(두꺼운 크리스탈 바닥) · 원통 · 라운드 아치 / 캡 4종
+  - **스프레이 용기**: 캡형 미스트 · 롱 노즐 · 트리거 건 · 로션 펌프 · 세럼 스포이드 5종
+  - **제품 박스** (각진 / 둥근 모서리) · **과자 틴케이스** (원형 / 사각) · **카페 종이컵** (리드 3종) · **부티크 쇼핑백** (입체 로프 손잡이)
+- **제조 표준 규격 & 커스텀 전환**: `30/50/100ml`, `8/12/16oz`, `mm` 단위 표준 규격 프리셋과 직접 커스텀 슬라이더 분리
+- **무왜곡 패턴 매핑**: 내장 패턴 4종 및 커스텀 패턴 이미지 타일링(World-Space Box UV 및 원통 둘레 비례 UV 적용)
+- **내보내기**: `GLTFExporter` 기반 `.GLB` 3D 파일 다운로드 및 현재 각도 `PNG` 캡처
+
+### 03 · Reels Studio
+- **소스 업로드**: Tab 1에서 받은 `.GLB` 또는 제품 이미지(`.PNG` · `.JPG` · `.WEBP`)를 직접 업로드
+- **AI 스튜디오 배경 (`SDXL-Turbo`)**: 5종 스튜디오 프리셋 기반 4스텝 고속 배경 생성 (GPU↔CPU 오프로딩으로 8GB VRAM 충돌 방지)
+- **3D 턴테이블 합성 & 9:16 MP4 출력**: `.GLB` 모델 360° 회전 렌더링, Pillow 한글 에디토리얼 배너, `imageio-ffmpeg`(`libx264`, `yuv420p`) 기반 `720×1280` 30fps MP4 생성 및 HTML5 `<video>` 즉시 재생
+
+### 공통 · 안정성 & UX
+- **입력 검증 (`src/ui/guards.py`)**: 0바이트 · 20MB 초과 · 16px 미만 · 손상/위조 이미지 사전 차단, CMYK · 16비트 등 특이 모드는 RGBA PNG로 자동 정규화, `.GLB` 매직 헤더(`glTF`) 검사
+- **드래그앤드롭 즉시 교체**: 파일이 남아 있는 업로드 칸에 새 파일을 놓으면 `×` 없이 바로 교체
+- **동시 사용자 안전한 내보내기**: 생성 파일명에 추측 불가능한 랜덤 토큰을 붙이고, 만든 지 1시간이 지난 `.glb` / `.mp4`만 자동 정리(`gr.Blocks(delete_cache=...)`로 업로드 임시 파일도 정리)
+- **3개 탭 레이아웃 통일**: 왼쪽 위저드 · 오른쪽 프리뷰 700px 정렬, 공통 빈 스테이지 템플릿, 브라우저 콘솔 에러 · 경고 0건(숨겨진 탭 WebGL 렌더 가드, iframe `allow-same-origin` 제거, PWA manifest)
+
+---
+
+## Experimental (코드 보관 · UI 비활성)
+
+단일 이미지의 뒷면 추정 한계를 개선하기 위해 아래 기능을 구현·실측했으며, 현재 메인 화면에서는 숨겨 두었습니다.
+
+- **SPAR3D 엔진 (`src/spar3d_engine.py`, `vendor/spar3d_repo/`)**: 포인트 클라우드로 뒷면을 먼저 추정한 뒤 메시를 만드는 Stability AI의 SF3D 후속 모델. SF3D와 같은 Windows MSVC-프리 패치 및 저VRAM 모드 적용(RTX 3060 Ti에서 동작 확인)
+- **인터랙티브 점 구름 편집기 (`Three.js`)**: 점 구름을 `Shift+드래그` 브러시로 지우기 · 스포이드 · 색칠 · Undo 후 메시만 재생성(약 11초, VRAM 5.6GB)
+- **SF3D 단일 엔진으로 정한 이유**: 512개 희소 점 구름 특성상 넓은 등판에 구멍 · 함몰이 자주 생기고, 점을 지우면 오히려 표면 구멍이 생기며, 생성 30~40초 + 재생성 11초 대비 결과 일관성이 SF3D(약 3초)의 매끈한 닫힌 표면보다 낮았음
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A["Art-Toy / Product Image"] --> B["01 · SF3D Engine<br/>xatlas + OpenCV/CUDA 65K Baker"]
+    B --> C["Mesh Polish & Stand<br/>Alpha Clean · PVC PBR · .GLB"]
+    A --> D["02 · Packaging Boutique<br/>Three.js 6 Silhouettes · World-Space UV"]
+    D --> E["GLTFExporter .GLB / PNG"]
+    C --> F["03 · Reels Studio<br/>SDXL-Turbo BG + 360° GLB Spin"]
+    E --> F
+    F --> G["9:16 H.264 MP4 Reels"]
+```
+
+---
+
+## Project Structure
+
+```text
+cubepop/
+├── app.py                         # 진입점 (환경 부트스트랩 → create_app → launch)
+├── pyproject.toml                 # uv 의존성 (PyTorch CUDA 12.4 인덱스 고정)
+├── LICENSE / NOTICE               # MIT (앱 코드) · Stability AI 고지 및 수정 내역
+├── run.bat · .env.example
+├── src/
+│   ├── config.py                  # 경로 상수 · .env 로드 · HF 캐시 · NO_PROXY (1회 실행)
+│   ├── sf3d_engine.py             # SF3D 엔진 (약 3초 · 뒷면은 추측)
+│   ├── spar3d_engine.py           # [Experimental] SPAR3D 엔진 (포인트 클라우드 뒷면 추정 · 저VRAM 모드)
+│   ├── mesh_polish.py             # PBR 마감 · 팔레트 색상 정리 · 뒷면 색 보정 · AO · 피규어 받침대
+│   ├── reels/                     # 03 · 릴스 렌더러
+│   │   ├── presets.py             #   스튜디오 무드 프리셋 5종
+│   │   ├── background.py          #   SDXL-Turbo / 즉시 절차적 배경 + VRAM 오프로딩
+│   │   ├── subject.py             #   이미지 누끼 · .GLB 360° 턴테이블 렌더
+│   │   ├── typography.py          #   한글 폰트 로딩 · 중앙 정렬 텍스트
+│   │   └── composer.py            #   켄 번즈 · 부유 · 배너 합성 → H.264 MP4
+│   ├── viewers/                   # gr.HTML 안에 들어가는 3D 뷰어
+│   │   ├── sculpture.py           #   <model-viewer> GLB 라이트박스
+│   │   ├── packaging.py           #   Three.js 패키징 스튜디오 조립
+│   │   ├── reels.py               #   9:16 MP4 플레이어 스테이지
+│   │   ├── pointcloud.py          #   [Experimental] Three.js 점 구름 편집기 조립
+│   │   └── templates/             #   HTML · CSS · JS 원본 (패키지 6종은 package_mockup/products/*.js, 편집기는 pointcloud_editor/)
+│   └── ui/                        # Gradio UI
+│       ├── layout.py              #   헤더 · 탭 3개 · 푸터 · 캐시 자동 정리
+│       ├── tabs/                  #   탭별 레이아웃 (sculpture · packaging · reels)
+│       ├── handlers/              #   탭별 이벤트 콜백
+│       ├── components.py          #   위저드 스테퍼 · 버튼 · 상태 배너 공통 컴포넌트
+│       ├── guards.py              #   업로드 파일 · 색상 · 숫자 입력 검증 (사용자 실수 방어)
+│       ├── presets.py             #   라벨 → 값 매핑 · 제조 규격 프리셋
+│       ├── library.py             #   내보내기 파일 저장(랜덤 토큰 · 1시간 자동 정리) · 이미지 유틸
+│       ├── theme.py               #   Gradio 테마
+│       └── styles/                #   luxury.css · head.html
+├── tests/                         # pytest (입력 검증 · 메시 후처리 · 뷰어 HTML · 앱 조립 · 동시 내보내기)
+└── vendor/
+    ├── sf3d_repo/                 # Windows MSVC-프리 패치된 Stability AI SF3D 코어 (초고속 엔진)
+    └── spar3d_repo/               # [Experimental] Windows MSVC-프리 패치된 Stability AI SPAR3D 코어
+```
+
+---
+
+## Quick Start (`uv` · Windows 11)
+
+> **사전 준비 (필수)**: `stabilityai/stable-fast-3d`는 승인형(Gated) 모델입니다.  
+> 실행 전 [SF3D 모델 페이지](https://huggingface.co/stabilityai/stable-fast-3d)에서 **Stability AI Community License 약관에 동의**하고, Read 권한의 `HF_TOKEN`을 발급받으세요. (Experimental SPAR3D를 쓰려면 [SPAR3D 모델 페이지](https://huggingface.co/stabilityai/stable-point-aware-3d)도 동의 필요)
+>
+> `uv sync`는 SPAR3D용 의존성(Alpha-CLIP · CLIP)을 GitHub에서 받아 빌드하므로 PC에 **git**이 설치되어 있어야 합니다.
+
+```bash
+# 1. 의존성 설치 — Python 3.11 가상환경 + PyTorch CUDA 12.4 빌드까지 자동 설치
+uv sync
+
+# 2. 환경 변수 설정 (.env.example → .env 복사 후 HF_TOKEN 입력)
+copy .env.example .env
+
+# 3. 로컬 서버 실행 (http://127.0.0.1:7860)
+uv run python app.py      # 또는 run.bat
+
+# 4. 테스트 (pytest 20건)
+uv run pytest
+```
+
+> `pyproject.toml`의 `[tool.uv.sources]`가 `torch` / `torchvision`을 `download.pytorch.org/whl/cu124` 인덱스로 고정하므로,
+> `uv sync`·`uv run`이 CPU 전용 PyPI 빌드로 바꿔 설치하지 않습니다.
+
+---
+
+## License & Attribution
+
+- 본 프로젝트의 애플리케이션 코드(`app.py`, `src/`)는 [MIT License](LICENSE)를 따릅니다.
+- `vendor/sf3d_repo/` · `vendor/spar3d_repo/`와 `Stable Fast 3D` · `Stable Point Aware 3D` 모델에는 **Stability AI Community License**가 적용됩니다. **Powered by Stability AI.**
+- 런타임에 내려받는 `SDXL-Turbo` 모델은 비상업 라이선스(`sai-nc-community`)이며, 상업적으로 쓰려면 Stability AI 라이선스가 별도로 필요합니다. 본 프로젝트는 비상업 포트폴리오 데모입니다.
+- 저작자 표기 및 수정 내역 전문은 [NOTICE](NOTICE)를 참고하세요.
+
+---
+
+## Key Engineering Notes
+
+- **MSVC-Free Windows 3D Baking**: Visual Studio C++ 빌드툴 없이 구동되도록 `SF3D`의 C++ UV 언래퍼와 텍스처 베이커를 `xatlas` + OpenCV `fillConvexPoly` + PyTorch CUDA 벡터화 무게중심 보간으로 대체 구현
+- **8GB VRAM Optimization**: 1K UV 베이킹 시 발생하는 WDDM 시스템 RAM 페이징 병목을 `65,536` 포인트 단위 청크 디코딩으로 해소(추론 90초+ → ~3초)하고, `SF3D`와 `SDXL-Turbo` 간 동적 GPU/CPU 오프로딩 적용
+- **Aspect-Corrected 3D Pattern UV**: 직육면체(박스·쇼핑백)에는 World-Space UV 정규화를, 곡면(향수병·종이컵·틴케이스)에는 둘레(`2πr`) 비례 독립 UV를 적용해 패턴 늘어남 및 병목 뭉침 방지
+- **Input-Palette Texture Cleanup**: 생성 텍스처의 색 틀어짐(검정→청색, 갈색→보라 등)을 입력 사진 팔레트 기준 Lab 소프트 블렌딩으로 보정하고, 하드 양자화 시 생기던 얼룩 경계를 `bilateralFilter`로 방지
+- **Browser-Native H.264 Playback**: Windows 환경의 `ffprobe` 미설치 오류를 우회하기 위해 `libx264`(`yuv420p`) 인코딩과 HTML5 `<video>` Base64 플레이어로 외부 바이너리 의존성 제거

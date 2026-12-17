@@ -1,0 +1,86 @@
+/* CubePop 패키징 부티크 — 3D 스테이지 · 툴바 스타일 (index.html의 style 자리에 인라인으로 들어갑니다) */
+*:focus, *:focus-visible {
+  outline: none !important;
+}
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: {{studio_bg}};
+  font-family: 'Inter', -apple-system, sans-serif;
+}
+#canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.maison-tag {
+  position: absolute;
+  top: 18px;
+  left: 20px;
+  z-index: 10;
+  pointer-events: none;
+}
+.maison-tag .eyebrow {
+  font-size: 9.5px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(17, 17, 17, 0.55);
+}
+.toolbar {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  display: flex;
+  gap: 6px;
+  z-index: 10;
+}
+.btn {
+  border: 1px solid rgba(17, 17, 17, 0.16);
+  background: rgba(255, 255, 255, 0.84);
+  color: #111111;
+  font-family: 'Inter', sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  padding: 8px 12px;
+  border-radius: 0px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: all 0.18s ease;
+}
+.btn:hover {
+  border-color: #111111;
+  background: #FFFFFF;
+}
+.btn-primary {
+  background: #111111;
+  color: #FFFFFF;
+  border-color: #111111;
+}
+.btn-primary:hover {
+  background: #2C2A26;
+  border-color: #2C2A26;
+}
+.hint {
+  position: absolute;
+  bottom: 16px;
+  left: 20px;
+  color: rgba(17, 17, 17, 0.62);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(17, 17, 17, 0.10);
+  padding: 7px 12px;
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+}

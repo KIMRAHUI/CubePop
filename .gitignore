@@ -1,0 +1,22 @@
+# Python / Virtualenv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.gradio/
+
+# Secrets, Local Caches & Private Docs
+.env
+.hf_cache/
+.exports/
+docs/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local refactor backup (not for git)
+.refactor_backup/

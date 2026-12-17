@@ -1,0 +1,88 @@
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&family=Noto+Sans+KR:wght@300;400;500;600&family=Noto+Serif+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+(function () {
+  if (window.__cubepopPcBridgeInstalled) return;
+  window.__cubepopPcBridgeInstalled = true;
+
+  // elem_id로 찾은 Gradio 텍스트 입력칸에 값을 넣고, Gradio가 알아채도록 input/change 이벤트를 보냅니다.
+  function setGradioText(elemId, value) {
+    const el = document.querySelector("#" + elemId + " textarea, #" + elemId + " input");
+    if (!el) return false;
+    const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    const desc = Object.getOwnPropertyDescriptor(proto, "value");
+    if (desc && desc.set) desc.set.call(el, value);
+    else el.value = value;
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
+  }
+
+  // elem_id로 찾은 숨김 Gradio 버튼을 클릭합니다.
+  function clickGradioBtn(elemId) {
+    const btn = document.querySelector("#" + elemId + " button") || document.getElementById(elemId);
+    if (btn) btn.click();
+  }
+
+  window.addEventListener("message", function (event) {
+    const data = event && event.data;
+    if (!data || typeof data !== "object") return;
+
+    if (data.type === "cubepop-pc-regen" && Array.isArray(data.keep)) {
+      const payload = JSON.stringify({
+        keep: data.keep,
+        colors: Array.isArray(data.colors) ? data.colors : null,
+        ts: Date.now(),
+      });
+      if (setGradioText("cubepop-pc-keep-input", payload)) {
+        setTimeout(function () { clickGradioBtn("cubepop-pc-regen-btn"); }, 40);
+      }
+    } else if (data.type === "cubepop-pc-cancel") {
+      clickGradioBtn("cubepop-pc-cancel-btn");
+    }
+  });
+
+  // 기존 미리보기가 있거나 파일이 손상된 Gradio 이미지·파일 위젯에 새 파일을 놓으면 바로 교체합니다.
+  function findUploadBox(target) {
+    return target && target.closest
+      ? target.closest('.image-container, [data-testid="image"], [data-testid="file"]')
+      : null;
+  }
+
+  document.addEventListener("dragover", function (e) {
+    if (findUploadBox(e.target) && e.dataTransfer && e.dataTransfer.types && Array.from(e.dataTransfer.types).includes("Files")) {
+      e.preventDefault();
+    }
+  }, true);
+
+  document.addEventListener("drop", function (e) {
+    const box = findUploadBox(e.target);
+    if (!box || !e.dataTransfer || !e.dataTransfer.files || e.dataTransfer.files.length === 0) return;
+
+    // 미리보기나 손상된 이미지가 표시되어 파일 입력창이 보이지 않으면,
+    // 기존 미리보기를 지운 뒤 놓은 파일을 위젯 입력창에 바로 전달합니다.
+    const hasPreview = Boolean(box.querySelector("img, .file-preview-holder, .file-preview"));
+    if (!hasPreview) return;
+
+    const files = e.dataTransfer.files;
+    const clearBtn = box.querySelector('button[aria-label="Clear"], button[aria-label="Remove Image"], button[title="Clear"], .icon-button-wrapper button:last-child');
+    if (clearBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      clearBtn.click();
+      setTimeout(function () {
+        const input = box.querySelector('input[type="file"]');
+        if (!input) return;
+        try {
+          const dt = new DataTransfer();
+          for (let i = 0; i < files.length; i++) dt.items.add(files[i]);
+          input.files = dt.files;
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+        } catch (_) {}
+      }, 60);
+    }
+  }, true);
+})();
+</script>

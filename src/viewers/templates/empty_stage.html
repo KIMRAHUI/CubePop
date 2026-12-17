@@ -1,0 +1,91 @@
+<!-- 탭 1 · 탭 3 공통 빈 스테이지 (src/viewers/sculpture.py · reels.py에서 height 등 자리표시자를 채웁니다) -->
+<div style="
+  width: 100%;
+  height: {{height}}px;
+  border: 1px solid #E5E1D8;
+  background: radial-gradient(circle at 50% 38%, #FFFFFF 0%, #F6F3ED 68%, #EFECE4 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 40px 32px;
+  box-sizing: border-box;
+  position: relative;
+  font-family: 'Inter', 'Noto Sans KR', sans-serif;
+">
+  <div style="
+    position: absolute;
+    top: 20px;
+    left: 24px;
+    font-size: 10px;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: #8A8377;
+  ">{{top_left}}</div>
+
+  <div style="
+    position: absolute;
+    top: 20px;
+    right: 24px;
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #B89B5E;
+  ">{{top_right}}</div>
+
+  <div class="cubepop-emblem" style="
+    width: 72px;
+    height: 72px;
+    border: 1px solid #D8D1C4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 24px;
+    transform: rotate(45deg);
+    background: rgba(255,255,255,0.65);
+    position: relative;
+  ">
+    <div class="cubepop-emblem-inner" style="
+      width: 34px;
+      height: 34px;
+      border: 1px solid #B89B5E;
+    "></div>
+  </div>
+
+  <div style="
+    font-family: 'Cormorant Garamond', 'Noto Serif KR', Georgia, serif;
+    font-size: 28px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: #111111;
+    margin-bottom: 12px;
+  ">{{title}}</div>
+
+  <p style="
+    font-size: 13px;
+    line-height: 1.8;
+    color: #6E6A63;
+    max-width: 380px;
+    margin: 0;
+    word-break: keep-all;
+  ">{{body_html}}</p>
+
+  <div style="
+    position: absolute;
+    bottom: 20px;
+    left: 24px;
+    right: 24px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #9A9387;
+    border-top: 1px solid rgba(216,209,196,0.6);
+    padding-top: 12px;
+  ">
+    <span>{{bot_left}}</span>
+    <span>{{bot_right}}</span>
+  </div>
+</div>

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <!-- CubePop 패키징 부티크 페이지 뼈대 — src/viewers/packaging.py가 style · script 자리를 채워 iframe srcdoc으로 넣습니다 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+{{style}}
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-wrap">
+    <div class="toolbar">
+      <button class="btn" id="btn-front">FRONT</button>
+      <button class="btn" id="btn-angle">3/4</button>
+      <button class="btn" id="btn-reset">RESET</button>
+      <button class="btn" id="btn-glb">EXPORT .GLB</button>
+      <button class="btn btn-primary" id="btn-snap">CAPTURE PNG</button>
+    </div>
+    <div class="hint">DRAG: ORBIT 360° · SCROLL: ZOOM · RIGHT-CLICK: PAN</div>
+  </div>
+
+  <script type="module">
+{{script}}
+  </script>
+</body>
+</html>

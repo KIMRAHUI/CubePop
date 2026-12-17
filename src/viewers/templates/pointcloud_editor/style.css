@@ -1,0 +1,225 @@
+/* CubePop 점 구름 편집기 — HUD · 툴바 · 브러시 스타일 (index.html에 인라인으로 들어갑니다) */
+:root {
+  --bg: {{bg_color}};
+  --hud-fg: {{hud_fg}};
+  --hud-bg: {{hud_bg}};
+  --hud-border: {{hud_border}};
+  --rad-hi: {{rad_highlight}};
+  --accent: #B89B5E;
+  --danger: #D93848;
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+*:focus, *:focus-visible {
+  outline: none !important;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, var(--rad-hi) 0%, var(--bg) 72%);
+  font-family: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--hud-fg);
+}
+
+#stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+#pc-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+#pc-canvas.brushing {
+  cursor: crosshair;
+}
+
+#pc-canvas.picking {
+  cursor: copy;
+}
+
+#brush-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  border: 1.5px solid var(--danger);
+  background: rgba(217, 56, 72, 0.12);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  display: none;
+  z-index: 20;
+}
+
+.hud-top {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.hud-pill {
+  background: var(--hud-bg);
+  border: 1px solid var(--hud-border);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  padding: 6px 11px;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: var(--hud-fg);
+  white-space: nowrap;
+}
+
+.hud-hint {
+  opacity: 0.85;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pc-toast {
+  position: absolute;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(17, 17, 17, 0.88);
+  color: #FFFFFF;
+  padding: 7px 14px;
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  border: 1px solid rgba(184, 155, 94, 0.5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+  z-index: 30;
+}
+
+.pc-toast.show {
+  opacity: 1;
+}
+
+.toolbar {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  background: var(--hud-bg);
+  border: 1px solid var(--hud-border);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  padding: 9px 11px;
+  z-index: 15;
+}
+
+.toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.toolbar-actions {
+  justify-content: flex-end;
+  padding-top: 6px;
+  border-top: 1px solid var(--hud-border);
+}
+
+.tb-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--hud-border);
+  margin: 0 2px;
+}
+
+.tb-slider-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--hud-fg);
+  padding: 0 4px;
+}
+
+.tb-slider-wrap input[type="range"] {
+  width: 78px;
+  accent-color: #111111;
+  cursor: pointer;
+}
+
+.tb-btn {
+  appearance: none;
+  background: transparent;
+  color: var(--hud-fg);
+  border: 1px solid var(--hud-border);
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.tb-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: rgba(184, 155, 94, 0.14);
+}
+
+.tb-btn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.tb-btn.active {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #FFFFFF;
+}
+
+.tb-color {
+  width: 26px;
+  height: 26px;
+  padding: 1px;
+  border: 1px solid var(--hud-border);
+  background: transparent;
+  cursor: pointer;
+}
+
+.tb-primary {
+  background: #111111;
+  color: #FFFFFF;
+  border-color: #111111;
+  padding: 6px 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.tb-primary:hover:not(:disabled) {
+  background: #2A2520;
+  border-color: var(--accent);
+}
+
+.tb-cancel {
+  padding: 6px 12px;
+}
