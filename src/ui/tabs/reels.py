@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 import gradio as gr
 
+from ... import config
 from ...reels import REELS_BG_PRESETS
 from ...viewers import build_empty_reels_stage_html
 from ..components import (
@@ -51,7 +52,7 @@ def build_reels_tab() -> ReelsTab:
                         height=280,
                     )
                     with nav_row():
-                        s1_next = primary_button("다음 (스튜디오 배경)")
+                        s1_next = primary_button("다음")
 
                 # --- 2단계: 스튜디오 배경 ---
                 with wizard_step_body(visible=False) as step2:
@@ -63,8 +64,16 @@ def build_reels_tab() -> ReelsTab:
                     )
                     use_ai_cb = gr.Checkbox(
                         label="로컬 RTX AI 배경 생성 (SDXL-Turbo 4스텝 · 해제 시 1초 즉시 배경)",
-                        value=True,
+                        value=not config.DEMO_MODE,
+                        interactive=not config.DEMO_MODE,
+                        visible=not config.DEMO_MODE,
                     )
+                    if config.DEMO_MODE:
+                        gr.HTML(
+                            '<div class="maison-status">'
+                            "<strong>웹 데모 배경 안내</strong> · CPU 데모 환경에서는 즉시 생성되는 에디토리얼 스튜디오 배경이 적용됩니다."
+                            "</div>"
+                        )
                     custom_bg_tb = gr.Textbox(
                         label="추가 배경 키워드 (선택 · 영문 권장)",
                         placeholder="예: floating gold dust, soft morning sunbeams, pastel ribbons",
@@ -72,8 +81,8 @@ def build_reels_tab() -> ReelsTab:
                     )
                     dur_sl = gr.Slider(label="릴스 영상 길이 (초)", minimum=3.0, maximum=7.0, step=1.0, value=5.0)
                     with nav_row():
-                        s2_prev = secondary_button("이전 (이미지)")
-                        s2_next = primary_button("다음 (배너 · 릴스)")
+                        s2_prev = secondary_button("이전")
+                        s2_next = primary_button("다음")
 
                 # --- 3단계: 한글 배너와 MP4 영상 생성 ---
                 with wizard_step_body(visible=False) as step3:
@@ -85,8 +94,8 @@ def build_reels_tab() -> ReelsTab:
                     gen_btn = primary_button("9:16 릴스 홍보영상(MP4) 만들기")
                     status_html = gr.HTML(value="")
                     with nav_row():
-                        s3_prev = secondary_button("이전 (스튜디오 배경)")
-                        s3_home = secondary_button("처음으로 (이미지)")
+                        s3_prev = secondary_button("이전")
+                        s3_home = secondary_button("처음으로")
 
             # 오른쪽 9:16 영상 미리보기 영역
             with gr.Column(scale=7, elem_classes=["stage-col"]):

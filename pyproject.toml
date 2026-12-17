@@ -21,11 +21,6 @@ dependencies = [
     "trimesh>=4.5.0",
     "xatlas==0.0.11",
     "gpytoolbox>=0.2.0",          # vendor/sf3d_repo/sf3d/models/mesh.py (subdivide / decimate / remesh)
-    # SPAR3D engine (vendor/spar3d_repo): Alpha-CLIP image estimator + LoRA layers
-    "loralib==0.1.2",
-    "setuptools<80",              # alpha_clip does `from pkg_resources import packaging` at runtime
-    "alpha_clip @ git+https://github.com/SunzeY/AlphaCLIP.git@ef9262bc539728bf8ef2dfe9c402ae12bbfcd9ff",
-    "clip @ git+https://github.com/openai/CLIP.git@d05afc436d78f1c48dc0dbf8e5980a9d471f35f6",
     "rembg>=2.0.60",
     "onnxruntime>=1.19.0",
     "opencv-python>=4.10.0",
@@ -35,6 +30,15 @@ dependencies = [
     "imageio>=2.36.0",
     "imageio-ffmpeg>=0.6.0",
     "open_clip_torch>=2.29.0",
+]
+
+[project.optional-dependencies]
+# Experimental SPAR3D engine (vendor/spar3d_repo): Alpha-CLIP image estimator + LoRA layers (requires git)
+spar3d = [
+    "loralib==0.1.2",
+    "setuptools<80",              # alpha_clip does `from pkg_resources import packaging` at runtime
+    "alpha_clip @ git+https://github.com/SunzeY/AlphaCLIP.git@ef9262bc539728bf8ef2dfe9c402ae12bbfcd9ff",
+    "clip @ git+https://github.com/openai/CLIP.git@d05afc436d78f1c48dc0dbf8e5980a9d471f35f6",
 ]
 
 # `uv sync` / `uv run` install the CUDA 12.4 PyTorch wheels on Windows & Linux.

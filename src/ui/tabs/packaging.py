@@ -83,7 +83,7 @@ def _build_step1(c: Controls) -> gr.Button:
             label="배경 제거 민감도", minimum=200, maximum=252, step=1, value=238, visible=False
         )
     with nav_row():
-        return primary_button("다음 (컬러 · 소재)")
+        return primary_button("다음")
 
 
 # ---------------------------------------------------------------------------
@@ -104,8 +104,8 @@ def _build_step2(c: Controls) -> tuple[gr.Button, gr.Button]:
         c["cap_label"] = gr.Dropdown(label="캡 · 손잡이 컬러", choices=list(CAP_COLOR_MAP.keys()), value="샴페인 골드")
         c["auto_rotate"] = gr.Checkbox(label="360° 자동 회전", value=True)
     with nav_row():
-        prev_btn = secondary_button("이전 (패키지)")
-        next_btn = primary_button("다음 (형태 · 세부조정)")
+        prev_btn = secondary_button("이전")
+        next_btn = primary_button("다음")
     return prev_btn, next_btn
 
 
@@ -210,8 +210,8 @@ def _build_step3(c: Controls) -> tuple[dict[str, Any], gr.Button, gr.Button]:
         c["img_scale"] = gr.Slider(label="아트워크 크기", minimum=0.3, maximum=1.2, step=0.02, value=0.86)
         c["img_offset_y"] = gr.Slider(label="상하 위치", minimum=-1.0, maximum=1.0, step=0.05, value=0.0)
     with nav_row():
-        prev_btn = secondary_button("이전 (컬러 · 소재)")
-        home_btn = secondary_button("처음으로 (패키지)")
+        prev_btn = secondary_button("이전")
+        home_btn = secondary_button("처음으로")
     return groups, prev_btn, home_btn
 
 

@@ -12,16 +12,17 @@ import gradio as gr
 import numpy as np
 from PIL import Image, ImageOps
 
+from ... import config
 from ...config import LIBRARY_DIR
 from ...mesh_polish import extract_palette_lab, polish_glb_surface
 from ...sf3d_engine import _smart_cutout_rgba, generate_3d_sf3d, load_rembg_session
-from ...spar3d_engine import generate_3d_spar3d, regenerate_from_pointcloud
 from ...viewers import (
     build_empty_sculpture_stage_html,
     build_glb_viewer_html,
     build_pointcloud_editor_html,
 )
 from ..components import status_error, status_ok
+from ..examples import list_example_assets
 from ..guards import clamp_float, validate_image_file
 from ..library import save_glb_export
 from ..presets import (
@@ -36,6 +37,16 @@ from ..presets import (
 )
 
 logger = logging.getLogger("cubepop.ui.sculpture")
+
+try:
+    import spaces  # type: ignore[import-not-found]
+
+    _zerogpu_decorator = spaces.GPU(duration=60)
+except ImportError:
+
+    def _zerogpu_decorator(fn):
+        return fn
+
 
 STAGE_HEIGHT = 636
 EMPTY_STAGE_HEIGHT = 700
@@ -118,6 +129,7 @@ def _save_to_library(img_bytes: bytes, stem: str) -> None:
         logger.warning("Could not save source artwork to library: %s", exc)
 
 
+@_zerogpu_decorator
 def on_generate_3d(
     image_path: Optional[str],
     engine_label: str,
@@ -136,6 +148,19 @@ def on_generate_3d(
     progress=gr.Progress(track_tqdm=False),
 ):
     """업로드한 이미지로 3D 모델을 생성하고 갤러리·다운로드 정보를 반환합니다."""
+    if config.DEMO_MODE and not config.DEMO_ALLOW_CPU_GEN:
+        return (
+            gr.update(),
+            gr.update(),
+            gr.update(),
+            None,
+            None,
+            gr.update(),
+            gr.update(),
+            gr.update(visible=False),
+            status_error("웹 데모 버전에서는 예시 갤러리를 통해 3D 모델과 질감·조명을 체험할 수 있습니다."),
+        )
+
     img_bytes, img_err = validate_image_file(image_path)
     if img_err or not img_bytes:
         return (
@@ -157,6 +182,8 @@ def on_generate_3d(
         engine = ENGINE_MAP.get(engine_label, "sf3d")
         pointcloud: Optional[np.ndarray] = None
         if engine == "spar3d":
+            from ...spar3d_engine import generate_3d_spar3d
+
             progress(0.25, desc="")
             raw_glb, tel, pointcloud = generate_3d_spar3d(
                 image_bytes=img_bytes,
@@ -292,6 +319,8 @@ def on_regenerate_from_pointcloud(
                 edited_pc[:, 3:6] = np.clip(rgb_arr, 0.0, 1.0)
         tex_res = QUALITY_MAP.get(quality_label, 1024)
 
+        from ...spar3d_engine import regenerate_from_pointcloud
+
         progress(0.25, desc="")
         raw_glb, tel, new_pc = regenerate_from_pointcloud(
             image_bytes=src_bytes,
@@ -330,3 +359,93 @@ def on_regenerate_from_pointcloud(
             gr.update(),
             status_error(str(exc), title="점 구름 재생성 오류"),
         )
+
+
+def load_example_sculpture(
+    index: int,
+    shadow_lift: float,
+    surface_finish: str,
+    exposure: float,
+    auto_rotate: bool,
+    bg_preset: str,
+    add_display_base: bool,
+    harmonize_backside: bool,
+    color_snap: bool,
+    tone_mapping_label: str = DEFAULT_TONE_MAPPING,
+    chroma_scale: float = DEFAULT_CHROMA_SCALE,
+    ao_shading: bool = DEFAULT_AO_SHADING,
+):
+    """예시 갤러리에서 선택한 GLB를 원본으로 불러와 3D 스테이지를 갱신합니다."""
+    assets = list_example_assets()
+    if not assets or index < 0 or index >= len(assets):
+        return (
+            None,
+            "cubepop_sculpture",
+            None,
+            build_empty_sculpture_stage_html(EMPTY_STAGE_HEIGHT),
+            gr.update(visible=False),
+            "",
+        )
+
+    chosen = assets[index]
+    try:
+        raw_glb = chosen.glb_path.read_bytes()
+        viewer_html, dl_update = render_sculpture_stage(
+            raw_glb=raw_glb,
+            glb_name=chosen.glb_path.stem,
+            palette_lab=None,
+            shadow_lift=shadow_lift,
+            surface_finish=surface_finish,
+            exposure=exposure,
+            auto_rotate=auto_rotate,
+            bg_preset=bg_preset,
+            add_display_base=add_display_base,
+            harmonize_backside=harmonize_backside,
+            color_snap=color_snap,
+            tone_mapping_label=tone_mapping_label,
+            chroma_scale=chroma_scale,
+            ao_shading=ao_shading,
+        )
+        return raw_glb, chosen.glb_path.stem, None, viewer_html, dl_update, ""
+    except Exception as exc:
+        logger.exception("Failed to load example GLB: %s", chosen.glb_path)
+        return (
+            None,
+            "cubepop_sculpture",
+            None,
+            build_empty_sculpture_stage_html(EMPTY_STAGE_HEIGHT),
+            gr.update(visible=False),
+            status_error(str(exc), title="예시 모델 불러오기 오류"),
+        )
+
+
+def on_select_example(
+    evt: gr.SelectData,
+    shadow_lift: float,
+    surface_finish: str,
+    exposure: float,
+    auto_rotate: bool,
+    bg_preset: str,
+    add_display_base: bool,
+    harmonize_backside: bool,
+    color_snap: bool,
+    tone_mapping_label: str = DEFAULT_TONE_MAPPING,
+    chroma_scale: float = DEFAULT_CHROMA_SCALE,
+    ao_shading: bool = DEFAULT_AO_SHADING,
+):
+    """Gradio Gallery 클릭 이벤트를 예시 3D 모델 로더로 전달합니다."""
+    idx = int(evt.index) if evt is not None and evt.index is not None else -1
+    return load_example_sculpture(
+        idx,
+        shadow_lift,
+        surface_finish,
+        exposure,
+        auto_rotate,
+        bg_preset,
+        add_display_base,
+        harmonize_backside,
+        color_snap,
+        tone_mapping_label,
+        chroma_scale,
+        ao_shading,
+    )

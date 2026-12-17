@@ -55,3 +55,16 @@ def test_concurrent_exports_do_not_overwrite_and_ttl_prunes_old(tmp_path: Path, 
     assert p1.exists() and p2.exists(), "New export must not delete another active user's export"
     assert p1.read_bytes() == b"user-a-glb"
     assert p2.read_bytes() == b"user-b-glb"
+
+
+def test_resolve_server_binding_env_override(monkeypatch):
+    """GRADIO_SERVER_NAME/PORT 환경 변수가 있을 때 우선 적용되는지 확인합니다."""
+    import app as entry
+
+    monkeypatch.delenv("GRADIO_SERVER_NAME", raising=False)
+    monkeypatch.delenv("GRADIO_SERVER_PORT", raising=False)
+    assert entry.resolve_server_binding() == ("127.0.0.1", 7860)
+
+    monkeypatch.setenv("GRADIO_SERVER_NAME", "0.0.0.0")
+    monkeypatch.setenv("GRADIO_SERVER_PORT", "7861")
+    assert entry.resolve_server_binding() == ("0.0.0.0", 7861)

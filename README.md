@@ -5,9 +5,19 @@
 ![Gradio](https://img.shields.io/badge/Gradio-5.50-B89B5E?style=flat-square)
 ![Three.js](https://img.shields.io/badge/Three.js-WebGL%203D-B89B5E?style=flat-square)
 ![uv](https://img.shields.io/badge/Package%20Manager-uv-111111?style=flat-square)
+[![Live Demo](https://img.shields.io/badge/🤗%20Live%20Demo-Hugging%20Face%20Space-B89B5E?style=flat-square)](https://huggingface.co/spaces/kimrahui/CubePop)
 
 > 소비자용 8GB GPU(NVIDIA RTX 3060 Ti · Windows 11) 환경에서 유료 외부 API 없이 **AI 추론을 100% 로컬로 구동**하는 **3D 아트토이 생성 · 6종 패키징 3D 목업 · 9:16 릴스 홍보영상 스튜디오**  
 > Powered by Stability AI (`Stable Fast 3D`, `SDXL-Turbo`)
+
+**🔗 Live Demo:** [huggingface.co/spaces/kimrahui/CubePop](https://huggingface.co/spaces/kimrahui/CubePop) — 웹 데모 버전 (예시 3D 갤러리 · 6종 패키징 목업 · 9:16 릴스 제작)
+
+| 01 · 3D Sculpture Atelier | 02 · Packaging Boutique | 03 · Reels Studio |
+|:---:|:---:|:---:|
+| ![3D Sculpture Atelier](assets/screenshots/01_sculpture_atelier.png) | ![Packaging Boutique](assets/screenshots/02_packaging_boutique.png) | ![Reels Studio](assets/screenshots/03_reels_studio.png) |
+| 사진 한 장 → 360° 3D 아트토이(`.glb`) | 6종 패키지 실시간 3D 목업 | 한글 배너 9:16 홍보영상(`.mp4`) |
+
+<sub>스크린샷은 로컬 RTX GPU 실행 화면입니다. 예시 캐릭터는 모두 직접 제작한 오리지널 디자인입니다.</sub>
 
 ---
 
@@ -16,7 +26,10 @@
 CubePop은 단일 이미지로부터 3D 아트토이 피규어(`.glb`)를 생성하고, 이를 6종의 3D 패키지 목업(`.glb` / `.png`)과 9:16 인스타그램 릴스 홍보영상(`.mp4`)으로 연결하는 통합 크리에이티브 웹 애플리케이션입니다.
 
 - **Local GPU Inference**: 모든 AI 추론(`SF3D`, `SDXL-Turbo`, `rembg`)이 로컬 8GB VRAM GPU 및 CPU에서 실행됩니다. *(브라우저 3D 뷰어 `Three.js` · `<model-viewer>` 및 웹폰트는 CDN을 사용하므로 인터넷 연결이 필요합니다.)*
-- **Target Environment**: Windows 11 · Python 3.11 · NVIDIA CUDA GPU (한글 배너 렌더링은 Windows 기본 글꼴 `맑은 고딕` 사용)
+- **Two Editions**:
+  - **로컬 GPU 버전 (기본)**: Windows 11 · Python 3.11 · NVIDIA CUDA GPU. 이미지 → 3D 생성(약 3초)과 SDXL-Turbo AI 배경까지 전체 기능
+  - **웹 데모 버전 (`CUBEPOP_DEMO=1`)**: Hugging Face Space. 3D 생성 대신 `examples/`의 예시 갤러리를 보여주고, 릴스는 즉시 스튜디오 배경으로 제작. 같은 코드베이스에서 환경 변수로만 전환
+- **한글 폰트 내장**: 릴스 배너는 저장소에 포함된 `Noto Sans KR`(SIL OFL)을 우선 사용해 Windows · Linux 어디서나 한글이 깨지지 않음
 - **3-Step Wizard UX**: 각 탭을 `01 → 02 → 03` 3단계 위저드로 구성해 복잡한 파라미터를 단계별로 정리했습니다.
 
 ---
@@ -87,6 +100,12 @@ cubepop/
 ├── pyproject.toml                 # uv 의존성 (PyTorch CUDA 12.4 인덱스 고정)
 ├── LICENSE / NOTICE               # MIT (앱 코드) · Stability AI 고지 및 수정 내역
 ├── run.bat · .env.example
+├── assets/
+│   ├── fonts/                     # Noto Sans KR (SIL OFL) — 릴스 한글 배너용
+│   └── screenshots/               # README 스크린샷
+├── examples/                      # 웹 데모 예시 갤러리 (오리지널 캐릭터 .glb + 썸네일 .png)
+├── scripts/build_space.py         # Hugging Face Space 배포용 파일 묶음(dist/space/) 생성
+├── space/                         # Space 전용 README(YAML 설정) · requirements.txt 템플릿
 ├── src/
 │   ├── config.py                  # 경로 상수 · .env 로드 · HF 캐시 · NO_PROXY (1회 실행)
 │   ├── sf3d_engine.py             # SF3D 엔진 (약 3초 · 뒷면은 추측)
@@ -127,11 +146,14 @@ cubepop/
 > **사전 준비 (필수)**: `stabilityai/stable-fast-3d`는 승인형(Gated) 모델입니다.  
 > 실행 전 [SF3D 모델 페이지](https://huggingface.co/stabilityai/stable-fast-3d)에서 **Stability AI Community License 약관에 동의**하고, Read 권한의 `HF_TOKEN`을 발급받으세요. (Experimental SPAR3D를 쓰려면 [SPAR3D 모델 페이지](https://huggingface.co/stabilityai/stable-point-aware-3d)도 동의 필요)
 >
-> `uv sync`는 SPAR3D용 의존성(Alpha-CLIP · CLIP)을 GitHub에서 받아 빌드하므로 PC에 **git**이 설치되어 있어야 합니다.
+> 기본 설치(`uv sync`)는 **git 없이** 바로 설치됩니다. 실험 기능(SPAR3D)을 함께 쓰려면 `uv sync --extra spar3d`(git 필요)를 사용하세요.
 
 ```bash
-# 1. 의존성 설치 — Python 3.11 가상환경 + PyTorch CUDA 12.4 빌드까지 자동 설치
+# 1. 의존성 설치 — Python 3.11 가상환경 + PyTorch CUDA 12.4 빌드까지 자동 설치 (git 불필요)
 uv sync
+
+# (선택) 실험 기능 SPAR3D 포함 설치 (git 필요)
+uv sync --extra spar3d
 
 # 2. 환경 변수 설정 (.env.example → .env 복사 후 HF_TOKEN 입력)
 copy .env.example .env
@@ -139,7 +161,7 @@ copy .env.example .env
 # 3. 로컬 서버 실행 (http://127.0.0.1:7860)
 uv run python app.py      # 또는 run.bat
 
-# 4. 테스트 (pytest 20건)
+# 4. 테스트 (pytest)
 uv run pytest
 ```
 
@@ -148,11 +170,21 @@ uv run pytest
 
 ---
 
+## Web Demo (Hugging Face Space)
+
+- 배포 주소: <https://huggingface.co/spaces/kimrahui/CubePop>
+- Space 설정: Variables `CUBEPOP_DEMO=1`, Secrets `HF_TOKEN`
+- 배포 파일 묶음 생성: `uv run python scripts/build_space.py` → `dist/space/`를 `hf upload`로 업로드 (Experimental SPAR3D · 테스트 · 개인 문서는 제외)
+- 무료 Space는 한동안 접속이 없으면 잠들며, 처음 열 때 깨어나는 데 1~2분 걸릴 수 있습니다.
+
+---
+
 ## License & Attribution
 
 - 본 프로젝트의 애플리케이션 코드(`app.py`, `src/`)는 [MIT License](LICENSE)를 따릅니다.
 - `vendor/sf3d_repo/` · `vendor/spar3d_repo/`와 `Stable Fast 3D` · `Stable Point Aware 3D` 모델에는 **Stability AI Community License**가 적용됩니다. **Powered by Stability AI.**
 - 런타임에 내려받는 `SDXL-Turbo` 모델은 비상업 라이선스(`sai-nc-community`)이며, 상업적으로 쓰려면 Stability AI 라이선스가 별도로 필요합니다. 본 프로젝트는 비상업 포트폴리오 데모입니다.
+- 릴스 배너 폰트 `Noto Sans KR`은 [SIL Open Font License](assets/fonts/OFL.txt)를 따릅니다.
 - 저작자 표기 및 수정 내역 전문은 [NOTICE](NOTICE)를 참고하세요.
 
 ---

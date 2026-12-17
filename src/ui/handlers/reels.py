@@ -10,6 +10,7 @@ from typing import Optional
 
 import gradio as gr
 
+from ... import config
 from ...config import EXPORT_DIR
 from ...reels import generate_reels_mp4
 from ...viewers import build_empty_reels_stage_html, build_reels_video_html
@@ -65,7 +66,7 @@ def on_generate_reels(
             out_mp4_path=out_mp4,
             preset_name=bg_preset,
             custom_bg_prompt=custom_bg_prompt or "",
-            use_ai_bg=bool(use_ai_bg),
+            use_ai_bg=False if config.DEMO_MODE else bool(use_ai_bg),
             brand_eyebrow=brand_eyebrow or "",
             headline=headline or "",
             subcopy=subcopy or "",

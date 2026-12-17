@@ -15,7 +15,11 @@ EXPORT_DIR = PROJECT_ROOT / ".exports"
 LIBRARY_DIR = EXPORT_DIR / "library"
 SF3D_DIR = PROJECT_ROOT / "vendor" / "sf3d_repo"
 SPAR3D_DIR = PROJECT_ROOT / "vendor" / "spar3d_repo"
+EXAMPLES_DIR = PROJECT_ROOT / "examples"
 ENV_FILE = PROJECT_ROOT / ".env"
+
+DEMO_MODE = os.environ.get("CUBEPOP_DEMO") == "1"
+DEMO_ALLOW_CPU_GEN = os.environ.get("CUBEPOP_DEMO_ALLOW_CPU_GEN") == "1"
 
 _LOCAL_HOSTS = ("localhost", "127.0.0.1")
 

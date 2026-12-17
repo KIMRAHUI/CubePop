@@ -59,3 +59,9 @@ original licenses.
 3. Front-end libraries loaded from CDN at runtime (not bundled)
    - three.js r164 (MIT) — https://github.com/mrdoob/three.js
    - Google <model-viewer> 3.5 (Apache-2.0) — https://github.com/google/model-viewer
+
+4. Bundled Korean Font (Reels Korean Banner Typography)
+   - Noto Sans KR (Variable Weight)
+   - Source: https://github.com/google/fonts/tree/main/ofl/notosanskr
+   - License: SIL Open Font License 1.1 (copy: assets/fonts/OFL.txt)
+   - Location in this repository: assets/fonts/NotoSansKR-Variable.ttf

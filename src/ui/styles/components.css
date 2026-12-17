@@ -1,0 +1,247 @@
+/* Atelier panels, buttons, status pills, and footer */
+
+.atelier-divider {
+  height: 1px;
+  background: #E5E1D8;
+  margin: 22px 0;
+  border: none;
+}
+
+.pc-bridge-hidden {
+  display: none !important;
+}
+
+/* Atelier Left Panel */
+.atelier-panel {
+  background: #FAF8F5 !important;
+  border: 1px solid #E5E1D8 !important;
+  border-radius: 0px !important;
+  padding: 26px 24px !important;
+}
+
+/* Remove default bubbly corners across Gradio controls */
+.gradio-container .block,
+.gradio-container .form,
+.gradio-container input,
+.gradio-container select,
+.gradio-container textarea,
+.gradio-container .wrap,
+.gradio-container .accordion,
+.gradio-container button {
+  border-radius: 0px !important;
+}
+
+.gradio-container .block {
+  box-shadow: none !important;
+  border-color: #E5E1D8 !important;
+}
+
+.gradio-container label span,
+.gradio-container .block-info {
+  font-size: 11px !important;
+  letter-spacing: 0.08em !important;
+  color: #3E3B36 !important;
+}
+
+/* Primary Couture Espresso Button */
+button.primary,
+.maison-cta-primary button {
+  background: var(--maison-espresso) !important;
+  color: #FFFFFF !important;
+  border: 1px solid var(--maison-espresso) !important;
+  font-family: 'Inter', 'Noto Sans KR', sans-serif !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.24em !important;
+  text-transform: uppercase !important;
+  padding: 15px 22px !important;
+  transition: all 0.22s ease !important;
+  box-shadow: none !important;
+}
+
+button.primary:hover,
+.maison-cta-primary button:hover {
+  background: var(--maison-espresso-hover) !important;
+  border-color: var(--maison-espresso-hover) !important;
+}
+
+/* Secondary Architectural Outline Button */
+button.secondary,
+.maison-cta-secondary button {
+  background: #FFFFFF !important;
+  color: var(--maison-espresso) !important;
+  border: 1px solid var(--maison-espresso) !important;
+  font-family: 'Inter', 'Noto Sans KR', sans-serif !important;
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.20em !important;
+  text-transform: uppercase !important;
+  padding: 12px 18px !important;
+  transition: all 0.2s ease !important;
+  box-shadow: none !important;
+}
+
+button.secondary:hover,
+.maison-cta-secondary button:hover {
+  background: var(--maison-espresso) !important;
+  color: #FFFFFF !important;
+}
+
+/* Status Pill */
+.maison-status {
+  border-left: 2px solid #B89B5E;
+  background: #FFFFFF;
+  border-top: 1px solid #ECE8E0;
+  border-right: 1px solid #ECE8E0;
+  border-bottom: 1px solid #ECE8E0;
+  padding: 12px 16px;
+  font-size: 12.5px;
+  color: #2C2A26;
+  line-height: 1.55;
+}
+
+.maison-status.error {
+  border-left-color: #991B1B;
+  color: #7F1D1D;
+}
+
+/* GPU Badge */
+.gpu-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: #4A4640;
+  background: #FFFFFF;
+  border: 1px solid #E5E1D8;
+  padding: 8px 12px;
+  margin-top: 6px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.gpu-dot {
+  width: 7px;
+  height: 7px;
+  background: #B89B5E;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* Stage Caption */
+.stage-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 2px 0 2px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: #7D766B;
+}
+
+/* Footer */
+.maison-footer {
+  border-top: 1px solid #E5E1D8;
+  margin-top: 40px;
+  padding: 28px 24px 36px 24px;
+  text-align: center;
+  background: #FAF8F5;
+}
+
+.maison-footer .f-brand {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 18px;
+  letter-spacing: 0.30em;
+  color: #111111;
+  margin-bottom: 8px;
+}
+
+.maison-footer .f-meta {
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #8A8377;
+}
+
+/* Web Demo Welcome Modal */
+.maison-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(25, 19, 15, 0.48);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.maison-modal-card {
+  width: 100%;
+  max-width: 440px;
+  background: #FAF8F5;
+  border: 1px solid #D8D1C4;
+  padding: 36px 32px 30px 32px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(25, 19, 15, 0.22);
+}
+
+.maison-modal-emblem {
+  width: 42px;
+  height: 42px;
+  margin: 0 auto 20px auto;
+  border: 1px solid #D8D1C4;
+  transform: rotate(45deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #FFFFFF;
+}
+
+.maison-modal-emblem span {
+  width: 20px;
+  height: 20px;
+  border: 1px solid #B89B5E;
+  display: block;
+}
+
+.maison-modal-eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  color: #B89B5E;
+  margin-bottom: 10px;
+}
+
+.maison-modal-title {
+  font-family: 'Cormorant Garamond', 'Noto Serif KR', Georgia, serif;
+  font-size: 23px;
+  font-weight: 500;
+  color: #2B2019;
+  margin: 0 0 14px 0;
+  letter-spacing: 0.04em;
+}
+
+.maison-modal-body {
+  font-size: 13px;
+  line-height: 1.78;
+  color: #5B554D;
+  margin: 0 0 24px 0;
+  word-break: keep-all;
+}
+
+.maison-modal-btn {
+  width: 100%;
+  background: var(--maison-espresso);
+  color: #FFFFFF;
+  border: 1px solid var(--maison-espresso);
+  padding: 13px 20px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.maison-modal-btn:hover {
+  background: var(--maison-espresso-hover);
+}

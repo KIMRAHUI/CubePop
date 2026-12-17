@@ -18,5 +18,6 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Local refactor backup (not for git)
+# Local refactor backup & Space build output (not for git)
 .refactor_backup/
+dist/

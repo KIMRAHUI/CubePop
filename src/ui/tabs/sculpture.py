@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 import gradio as gr
 
+from ... import config
 from ...viewers import build_empty_sculpture_stage_html
 from ..components import (
     build_stepper_html,
@@ -16,11 +17,13 @@ from ..components import (
     wire_wizard,
     wizard_step_body,
 )
+from ..examples import list_example_assets
 from ..handlers.sculpture import (
     STAGE_HEIGHT,
     on_generate_3d,
     on_open_pointcloud_editor,
     on_regenerate_from_pointcloud,
+    on_select_example,
     render_sculpture_stage,
 )
 from ..presets import (
@@ -76,56 +79,130 @@ def build_sculpture_tab() -> SculptureTab:
         with gr.Row(equal_height=False):
             # 왼쪽 조작 영역: 높이가 고정된 3단계 위저드
             with gr.Column(scale=5, elem_classes=["atelier-panel", "wizard-panel"]):
-                stepper = gr.HTML(value=build_stepper_html(1, SCULPTURE_STEP_LABELS))
+                demo_mode = config.DEMO_MODE
+                allow_cpu_gen = config.DEMO_ALLOW_CPU_GEN
+                step_labels = (
+                    ["01 · 예시 갤러리", "02 · 프롬프트", "03 · 질감 & 조명"]
+                    if demo_mode
+                    else SCULPTURE_STEP_LABELS
+                )
+                stepper = gr.HTML(value=build_stepper_html(1, step_labels))
+                example_gallery = None
 
-                # --- 1단계: 프롬프트와 입력 안내 ---
+                # --- 1단계: 프롬프트(로컬) 또는 예시 갤러리(데모) ---
                 with wizard_step_body(visible=True) as step1:
-                    step_header(
-                        "STEP 01 · PREPARE ART-TOY IMAGE",
-                        "아트토이 이미지 준비",
-                        "<strong>꼬리·날개·망토 없는 둥글고 단순한 정면 구도</strong>의 아트토이 사진이 가장 깔끔하게 복원됩니다.<br/>\n"
-                        "      아래 프롬프트를 복사해 <strong>Gemini · ChatGPT</strong>에서 만들어 보세요.",
-                    )
-                    gr.Textbox(
-                        label="영문 프롬프트 (추천 · 우측 복사 아이콘 클릭)",
-                        value=PROMPT_EN,
-                        lines=4,
-                        max_lines=4,
-                        interactive=False,
-                        show_copy_button=True,
-                        elem_classes=["prompt-box"],
-                    )
-                    gr.Textbox(
-                        label="한글 프롬프트 (Gemini 한글 입력용)",
-                        value=PROMPT_KO,
-                        lines=3,
-                        max_lines=3,
-                        interactive=False,
-                        show_copy_button=True,
-                        elem_classes=["prompt-box"],
-                    )
-                    with nav_row():
-                        s1_next = primary_button("이미지가 준비됐어요 · 다음 단계")
+                    if demo_mode:
+                        step_header(
+                            "STEP 01 · DEMO EXAMPLE GALLERY",
+                            "3D 예시 갤러리",
+                            "썸네일을 클릭하면 미리 생성된 3D 피규어를 바로 돌려보고 질감·조명·다운로드를 체험할 수 있습니다.",
+                        )
+                        example_assets = list_example_assets()
+                        if example_assets:
+                            example_gallery = gr.Gallery(
+                                label="예시 3D 모델 (클릭하여 열기)",
+                                value=[(str(a.thumb_path), a.label) for a in example_assets],
+                                columns=2,
+                                rows=2,
+                                height=320,
+                                object_fit="contain",
+                                allow_preview=False,
+                            )
+                        else:
+                            gr.HTML(
+                                '<div class="maison-status">'
+                                "<strong>예시 준비 중</strong> · <code>examples/</code> 폴더에 <code>.glb</code>와 같은 이름의 "
+                                "<code>.png</code> 썸네일을 넣으면 이곳에 갤러리가 표시됩니다."
+                                "</div>"
+                            )
+                        with nav_row():
+                            s1_next = primary_button("다음")
+                    else:
+                        step_header(
+                            "STEP 01 · PREPARE ART-TOY IMAGE",
+                            "아트토이 이미지 준비",
+                            "<strong>꼬리·날개·망토 없는 둥글고 단순한 정면 구도</strong>의 아트토이 사진이 가장 깔끔하게 복원됩니다.<br/>\n"
+                            "      아래 프롬프트를 복사해 <strong>Gemini · ChatGPT</strong>에서 만들어 보세요.",
+                        )
+                        gr.Textbox(
+                            label="영문 프롬프트 (추천 · 우측 복사 아이콘 클릭)",
+                            value=PROMPT_EN,
+                            lines=4,
+                            max_lines=4,
+                            interactive=False,
+                            show_copy_button=True,
+                            elem_classes=["prompt-box"],
+                        )
+                        gr.Textbox(
+                            label="한글 프롬프트 (Gemini 한글 입력용)",
+                            value=PROMPT_KO,
+                            lines=3,
+                            max_lines=3,
+                            interactive=False,
+                            show_copy_button=True,
+                            elem_classes=["prompt-box"],
+                        )
+                        with nav_row():
+                            s1_next = primary_button("다음")
 
-                # --- 2단계: 이미지 업로드와 3D 생성 ---
+                # --- 2단계: 이미지 업로드와 3D 생성 (데모에서는 프롬프트 또는 선택적 CPU 생성) ---
                 with wizard_step_body(visible=False) as step2:
-                    step_header("STEP 02 · UPLOAD &amp; 3D SCULPTING", "이미지 업로드 &amp; 3D 생성")
-                    char_img = gr.Image(
-                        label="ART-TOY / FIGURINE UPLOAD (PNG / JPG / WEBP)",
-                        type="filepath",
-                        height=255,
-                    )
-                    engine_radio = gr.State(next(iter(ENGINE_MAP)))
-                    quality_radio = gr.Radio(
-                        label="생성 화질",
-                        choices=list(QUALITY_MAP.keys()),
-                        value="고화질 (추천 · 1K 텍스처)",
-                    )
-                    generate_btn = primary_button("3D 피규어 만들기")
-                    status_html = gr.HTML(value="")
-                    with nav_row():
-                        s2_prev = secondary_button("이전 (프롬프트)")
-                        s2_next = secondary_button("다음 (질감 · 조명)")
+                    if demo_mode and not allow_cpu_gen:
+                        step_header(
+                            "STEP 02 · ART-TOY PROMPT GUIDE",
+                            "로컬 생성용 프롬프트",
+                            "로컬 RTX GPU에서 3초 만에 3D를 생성할 때 사용하는 권장 프롬프트입니다.",
+                        )
+                        gr.Textbox(
+                            label="영문 프롬프트 (추천 · 우측 복사 아이콘 클릭)",
+                            value=PROMPT_EN,
+                            lines=4,
+                            max_lines=4,
+                            interactive=False,
+                            show_copy_button=True,
+                            elem_classes=["prompt-box"],
+                        )
+                        gr.Textbox(
+                            label="한글 프롬프트 (Gemini 한글 입력용)",
+                            value=PROMPT_KO,
+                            lines=3,
+                            max_lines=3,
+                            interactive=False,
+                            show_copy_button=True,
+                            elem_classes=["prompt-box"],
+                        )
+                        char_img = gr.Image(type="filepath", visible=False)
+                        engine_radio = gr.State(next(iter(ENGINE_MAP)))
+                        quality_radio = gr.State("고화질 (추천 · 1K 텍스처)")
+                        generate_btn = gr.Button("3D 피규어 만들기", visible=False)
+                        status_html = gr.HTML(value="")
+                        with nav_row():
+                            s2_prev = secondary_button("이전")
+                            s2_next = secondary_button("다음")
+                    else:
+                        step_header("STEP 02 · UPLOAD &amp; 3D SCULPTING", "이미지 업로드 &amp; 3D 생성")
+                        if demo_mode and allow_cpu_gen:
+                            gr.HTML(
+                                '<div class="maison-status">'
+                                "<strong>CPU 생성 안내</strong> · 무료 CPU 환경에서는 3D 생성에 수 분이 걸릴 수 있습니다."
+                                "</div>"
+                            )
+                        char_img = gr.Image(
+                            label="ART-TOY / FIGURINE UPLOAD (PNG / JPG / WEBP)",
+                            type="filepath",
+                            height=255,
+                        )
+                        engine_radio = gr.State(next(iter(ENGINE_MAP)))
+                        quality_radio = gr.Radio(
+                            label="생성 화질",
+                            choices=list(QUALITY_MAP.keys()),
+                            value="고화질 (추천 · 1K 텍스처)",
+                        )
+                        generate_btn = primary_button("3D 피규어 만들기")
+                        status_html = gr.HTML(value="")
+                        with nav_row():
+                            s2_prev = secondary_button("이전")
+                            s2_next = secondary_button("다음")
 
                 # --- 3단계: 표면 마감과 받침대 설정 ---
                 with wizard_step_body(visible=False) as step3:
@@ -172,8 +249,8 @@ def build_sculpture_tab() -> SculptureTab:
                         backside_cb = gr.Checkbox(label="뒷면 탁한 색 보정", value=True)
                     color_snap_cb = gr.Checkbox(label="입력 사진 색상으로 정리 (색 틀어짐 · 얼룩 노이즈 제거)", value=True)
                     with nav_row():
-                        s3_prev = secondary_button("이전 (업로드 · 재생성)")
-                        s3_home = secondary_button("처음으로 (프롬프트)")
+                        s3_prev = secondary_button("이전")
+                        s3_home = secondary_button("처음으로")
 
             # 오른쪽 갤러리 미리보기 영역
             with gr.Column(scale=7, elem_classes=["stage-col"]):
@@ -216,8 +293,14 @@ def build_sculpture_tab() -> SculptureTab:
     wire_wizard(
         stepper,
         [step1, step2, step3],
-        SCULPTURE_STEP_LABELS,
-        [(s1_next, 2), (s2_prev, 1), (s2_next, 3), (s3_prev, 2), (s3_home, 1)],
+        step_labels,
+        [
+            (s1_next, 2),
+            (s2_prev, 1),
+            (s2_next, 3),
+            (s3_prev, 2),
+            (s3_home, 1),
+        ],
     )
 
     finish_controls = [
@@ -233,6 +316,13 @@ def build_sculpture_tab() -> SculptureTab:
         chroma_sl,
         ao_shading_cb,
     ]
+
+    if example_gallery is not None:
+        example_gallery.select(
+            fn=on_select_example,
+            inputs=finish_controls,
+            outputs=[st_raw_glb, st_glb_name, st_palette, sculpture_viewer, download_glb_btn, status_html],
+        )
 
     generate_btn.click(
         fn=on_generate_3d,
