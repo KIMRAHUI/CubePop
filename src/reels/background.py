@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import gc
 import logging
+import threading
 from typing import Callable, Optional, Tuple
 
 import numpy as np
@@ -15,6 +16,8 @@ from .presets import REELS_BG_PRESETS
 logger = logging.getLogger("cubepop.reels")
 
 _SDXL_TURBO_PIPE = None
+# 릴스 배경과 패키지 패턴 생성이 공유 파이프라인(특히 circular padding 전환)을 동시에 건드리지 않도록 직렬화합니다.
+SDXL_TURBO_LOCK = threading.Lock()
 
 
 def offload_sdxl_to_cpu() -> None:
@@ -28,6 +31,27 @@ def offload_sdxl_to_cpu() -> None:
     gc.collect()
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
+
+
+def offload_3d_engines() -> None:
+    """8GB GPU에서 SDXL-Turbo 실행 전에 3D 엔진(SF3D·SPAR3D)의 VRAM을 해제합니다."""
+    try:
+        from ..sf3d_engine import offload_sf3d_to_cpu
+
+        offload_sf3d_to_cpu()
+    except Exception as exc:
+        logger.warning("Could not offload SF3D before SDXL-Turbo: %s", exc)
+    try:
+        from ..spar3d_engine import offload_spar3d_to_cpu
+
+        offload_spar3d_to_cpu()
+    except Exception as exc:
+        logger.warning("Could not offload SPAR3D before SDXL-Turbo: %s", exc)
+
+
+def get_sdxl_turbo_pipe():
+    """릴스 배경과 패키지 패턴 생성이 공유하는 SDXL-Turbo 파이프라인을 반환합니다."""
+    return _get_sdxl_turbo_pipe()
 
 
 def _get_sdxl_turbo_pipe():
@@ -120,39 +144,33 @@ def generate_reels_background(
     if not use_ai_bg or not torch.cuda.is_available():
         return _make_procedural_luxury_bg(width, height, top_hex, bot_hex)
 
-    # 8GB RTX에서 SDXL-Turbo를 불러오기 전에 SF3D VRAM을 확보합니다.
-    try:
-        from ..sf3d_engine import offload_sf3d_to_cpu
-        from ..spar3d_engine import offload_spar3d_to_cpu
-
-        offload_sf3d_to_cpu()
-        offload_spar3d_to_cpu()
-    except Exception as exc:
-        logger.warning("Could not offload 3D engines before SDXL-Turbo: %s", exc)
+    # 8GB RTX에서 SDXL-Turbo를 불러오기 전에 SF3D·SPAR3D VRAM을 확보합니다.
+    offload_3d_engines()
 
     if progress_cb:
         progress_cb("1/3 · 로컬 RTX AI(SDXL-Turbo)로 9:16 스튜디오 배경을 생성하고 있습니다...")
 
     prompt = (custom_prompt.strip() + ", " + preset_prompt) if custom_prompt.strip() else preset_prompt
-    pipe = _get_sdxl_turbo_pipe()
-    use_offload = getattr(pipe, "_cpu_offload_enabled", False)
-    if not use_offload:
-        pipe.to("cuda")
-    gen = torch.Generator(device="cpu" if use_offload else "cuda").manual_seed(int(seed))
+    with SDXL_TURBO_LOCK:
+        pipe = _get_sdxl_turbo_pipe()
+        use_offload = getattr(pipe, "_cpu_offload_enabled", False)
+        if not use_offload:
+            pipe.to("cuda")
+        gen = torch.Generator(device="cpu" if use_offload else "cuda").manual_seed(int(seed))
 
-    with torch.no_grad():
-        bg = pipe(
-            prompt=prompt,
-            num_inference_steps=4,
-            guidance_scale=0.0,
-            width=576,
-            height=1024,
-            generator=gen,
-        ).images[0].convert("RGB")
+        with torch.no_grad():
+            bg = pipe(
+                prompt=prompt,
+                num_inference_steps=4,
+                guidance_scale=0.0,
+                width=576,
+                height=1024,
+                generator=gen,
+            ).images[0].convert("RGB")
 
-    if not use_offload:
-        pipe.to("cpu")
-    gc.collect()
-    torch.cuda.empty_cache()
+        if not use_offload:
+            pipe.to("cpu")
+        gc.collect()
+        torch.cuda.empty_cache()
 
     return bg.resize((width, height), Image.Resampling.LANCZOS)

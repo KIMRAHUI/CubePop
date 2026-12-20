@@ -118,15 +118,20 @@ CUP_LID_MAP = {
     "뚜껑 없음": "none",
 }
 
+AI_PATTERN_LABEL = "AI 반복 패턴"
+
 PALETTE_PATTERN_MAP = {
-    "패턴 · 직접 이미지 업로드": "custom",
+    AI_PATTERN_LABEL: "custom",
     "패턴 · 쿠튀르 다이아몬드": "diamond",
     "패턴 · 스트라이프": "stripe",
     "패턴 · 미니멀 도트": "dot",
     "패턴 · 체크": "check",
 }
 
-UNIFIED_PALETTE_CHOICES = list(PALETTE_SWATCHES.keys()) + list(PALETTE_PATTERN_MAP.keys())
+# 기본 드롭다운에는 실제 선택 가능한 컬러·기본 패턴만 노출하고, AI 반복 패턴은 생성 시 동적으로 추가합니다.
+UNIFIED_PALETTE_CHOICES = list(PALETTE_SWATCHES.keys()) + [
+    k for k in PALETTE_PATTERN_MAP.keys() if k != AI_PATTERN_LABEL
+]
 
 
 # ---------------------------------------------------------------------------
@@ -180,7 +185,7 @@ BAG_SPEC_PRESETS = {
 # ---------------------------------------------------------------------------
 # 위저드 단계 이름
 # ---------------------------------------------------------------------------
-PKG_STEP_LABELS = ["01 · 패키지 선택", "02 · 컬러 · 소재", "03 · 형태 · 세부조정"]
+PKG_STEP_LABELS = ["01 · 패키지 · 규격", "02 · 디자인 · 패턴", "03 · 소재 · 연출"]
 
 REELS_STEP_LABELS = ["01 · 이미지 선택", "02 · 스튜디오 배경", "03 · 배너 & 릴스"]
 

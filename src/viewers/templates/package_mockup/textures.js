@@ -108,98 +108,108 @@ async function createBasePatternTexture(bgColor, patternType, patImg, repeatCoun
   return tex;
 }
 
-// 라벨 배경(투명 또는 패턴) 위에 아트워크를 크기 · 위치에 맞춰 올린 라벨 텍스처를 만듭니다.
-function createLabelTexture(imageDataUrl, opts) {
-  return new Promise((resolve) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = opts.width || 1024;
-    canvas.height = opts.height || 1024;
-    const ctx = canvas.getContext('2d');
+// 라벨 배경(투명·패턴·AI 한 장 그림) 위에 사용자 로고 아트워크를 크기·위치에 맞춰 올린 텍스처를 만듭니다.
+async function createLabelTexture(imageDataUrl, opts) {
+  const canvas = document.createElement('canvas');
+  canvas.width = opts.width || 1024;
+  canvas.height = opts.height || 1024;
+  const ctx = canvas.getContext('2d');
 
-    if (!opts.transparentBg) {
-      drawPatternFill(
-        ctx,
-        canvas.width,
-        canvas.height,
-        opts.bgColor || '#FAF8F5',
-        opts.patternType || 'none',
-        opts.patImg || null,
-        opts.patternRepeat || 3
-      );
-    } else {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (!opts.transparentBg) {
+    drawPatternFill(
+      ctx,
+      canvas.width,
+      canvas.height,
+      opts.bgColor || '#FAF8F5',
+      opts.patternType || 'none',
+      opts.patImg || null,
+      opts.patternRepeat || 3
+    );
+  } else {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  // AI "한 장 그림"이 있으면 전면 배경 아트워크로 먼저 깔고, 사용자 로고는 그 위에 유지합니다.
+  let hasSingleArt = false;
+  if (CFG.single_art_url) {
+    const artImg = await loadHtmlImage(CFG.single_art_url);
+    if (artImg) {
+      const cover = Math.max(canvas.width / artImg.width, canvas.height / artImg.height);
+      const dw = artImg.width * cover;
+      const dh = artImg.height * cover;
+      ctx.drawImage(artImg, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
+      hasSingleArt = true;
     }
+  }
 
-    // 캔버스 내용을 three.js 텍스처로 바꿔 Promise를 완료합니다
-    const finish = () => {
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      tex.needsUpdate = true;
-      resolve(tex);
-    };
+  const finish = () => {
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    tex.needsUpdate = true;
+    return tex;
+  };
 
-    if (!imageDataUrl) {
-      // Dior에서 영감을 받은 기본 하이엔드 향수 라벨
-      const pad = Math.round(Math.min(canvas.width, canvas.height) * 0.08);
-      ctx.strokeStyle = 'rgba(17, 17, 17, 0.24)';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(pad, pad, canvas.width - pad * 2, canvas.height - pad * 2);
-
-      ctx.strokeStyle = 'rgba(184, 155, 94, 0.55)';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(pad + 14, pad + 14, canvas.width - (pad + 14) * 2, canvas.height - (pad + 14) * 2);
-
-      const cx = canvas.width / 2;
-      const cy = canvas.height / 2;
-
-      ctx.fillStyle = '#8A8377';
-      ctx.font = '500 22px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('MAISON', cx, cy - 110);
-
-      ctx.fillStyle = '#111111';
-      ctx.font = '600 72px Georgia, serif';
-      ctx.fillText('CUBEPOP', cx, cy - 36);
-
-      // 얇은 금색 가로선
-      ctx.strokeStyle = '#B89B5E';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(cx - 80, cy + 20);
-      ctx.lineTo(cx + 80, cy + 20);
-      ctx.stroke();
-
-      ctx.fillStyle = '#4A4640';
-      ctx.font = '400 24px Georgia, serif';
-      ctx.fillText('EAU DE CRÉATION · N°01', cx, cy + 68);
-
-      ctx.fillStyle = '#8A8377';
-      ctx.font = '500 18px Inter, sans-serif';
-      ctx.fillText('PARIS — SEOUL', cx, cy + 124);
-
-      finish();
-      return;
+  if (!imageDataUrl) {
+    if (hasSingleArt) {
+      return finish();
     }
+    // Dior에서 영감을 받은 기본 하이엔드 향수 라벨
+    const pad = Math.round(Math.min(canvas.width, canvas.height) * 0.08);
+    ctx.strokeStyle = 'rgba(17, 17, 17, 0.24)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(pad, pad, canvas.width - pad * 2, canvas.height - pad * 2);
 
-    const img = new Image();
-    img.onload = () => {
-      const scale = opts.scale ?? 0.85;
-      const offsetY = opts.offsetY ?? 0;
-      const maxW = canvas.width * scale;
-      const maxH = canvas.height * scale;
-      const ratio = Math.min(maxW / img.width, maxH / img.height);
-      const drawW = img.width * ratio;
-      const drawH = img.height * ratio;
-      const dx = (canvas.width - drawW) / 2;
-      const dy = (canvas.height - drawH) / 2 + offsetY * canvas.height * 0.25;
-      ctx.drawImage(img, dx, dy, drawW, drawH);
-      finish();
-    };
-    img.onerror = finish;
-    img.src = imageDataUrl;
-  });
+    ctx.strokeStyle = 'rgba(184, 155, 94, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(pad + 14, pad + 14, canvas.width - (pad + 14) * 2, canvas.height - (pad + 14) * 2);
+
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
+
+    ctx.fillStyle = '#8A8377';
+    ctx.font = '500 22px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('MAISON', cx, cy - 110);
+
+    ctx.fillStyle = '#111111';
+    ctx.font = '600 72px Georgia, serif';
+    ctx.fillText('CUBEPOP', cx, cy - 36);
+
+    // 얇은 금색 가로선
+    ctx.strokeStyle = '#B89B5E';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - 80, cy + 20);
+    ctx.lineTo(cx + 80, cy + 20);
+    ctx.stroke();
+
+    ctx.fillStyle = '#4A4640';
+    ctx.font = '400 24px Georgia, serif';
+    ctx.fillText('EAU DE CRÉATION · N°01', cx, cy + 68);
+
+    ctx.fillStyle = '#8A8377';
+    ctx.font = '500 18px Inter, sans-serif';
+    ctx.fillText('PARIS — SEOUL', cx, cy + 124);
+
+    return finish();
+  }
+
+  const img = await loadHtmlImage(imageDataUrl);
+  if (img) {
+    const scale = opts.scale ?? 0.85;
+    const offsetY = opts.offsetY ?? 0;
+    const maxW = canvas.width * scale;
+    const maxH = canvas.height * scale;
+    const ratio = Math.min(maxW / img.width, maxH / img.height);
+    const drawW = img.width * ratio;
+    const drawH = img.height * ratio;
+    const dx = (canvas.width - drawW) / 2;
+    const dy = (canvas.height - drawH) / 2 + offsetY * canvas.height * 0.25;
+    ctx.drawImage(img, dx, dy, drawW, drawH);
+  }
+  return finish();
 }
 
 // 표면 질감 이름을 three.js 재질의 거칠기 · 금속성 값으로 바꿉니다.

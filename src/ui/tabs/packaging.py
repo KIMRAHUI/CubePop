@@ -1,4 +1,4 @@
-"""탭 02 · 패키징 부티크 — 형태와 아트워크, 색상·마감, 세부 형상을 설정합니다.
+"""탭 02 · 패키징 부티크 — 1단계 형태·규격, 2단계 디자인·패턴·컬러, 3단계 소재·연출로 구성합니다.
 
 Three.js 목업에 전달하는 각 입력은 ``build_mockup_view``의 매개변수 이름으로
 ``controls``에 등록합니다. 따라서 입력 순서는 별도의 목록을 수동으로 관리하지 않고
@@ -13,6 +13,8 @@ from typing import Any
 
 import gradio as gr
 
+from ... import config
+from ...packaging import list_demo_patterns
 from ..components import (
     build_stepper_html,
     nav_row,
@@ -26,10 +28,15 @@ from ..handlers.packaging import (
     DEFAULT_MOCKUP_KWARGS,
     build_default_mockup_html,
     build_mockup_view,
+    on_apply_demo_pattern,
+    on_artwork_source_change,
     on_custom_spec_change,
+    on_demo_modes_change,
+    on_generate_ai_pattern,
     on_palette_change,
     on_remove_white_change,
     on_silhouette_change,
+    refresh_mockup_if_no_alert,
 )
 from ..presets import (
     BAG_SPEC_PRESETS,
@@ -66,54 +73,10 @@ class PackagingTab:
 
 
 # ---------------------------------------------------------------------------
-# 1단계 · 패키지 형태와 아트워크
-# ---------------------------------------------------------------------------
-def _build_step1(c: Controls) -> gr.Button:
-    """패키지 형태와 라벨 아트워크를 선택하는 첫 번째 단계를 구성합니다."""
-    step_header(
-        "STEP 01 · SILHOUETTE &amp; ARTWORK",
-        "패키지 선택 &amp; 아트워크",
-        "향수·스프레이, 제품 박스, 쿠키 틴케이스, 카페 종이컵, 쇼핑백 중 원하는 패키지를 고르고 로고·캐릭터를 올려보세요.",
-    )
-    c["product_choice"] = gr.Dropdown(label="패키지 종류 (6종)", choices=list(SILHOUETTE_MAP.keys()), value="향수 보틀")
-    c["mockup_img_path"] = gr.Image(label="라벨 · 로고 아트워크 (선택)", type="filepath", height=220)
-    with gr.Row():
-        c["remove_white"] = gr.Checkbox(label="흰색 배경 투명화 (스티커 효과)", value=False)
-        c["white_thresh"] = gr.Slider(
-            label="배경 제거 민감도", minimum=200, maximum=252, step=1, value=238, visible=False
-        )
-    with nav_row():
-        return primary_button("다음")
-
-
-# ---------------------------------------------------------------------------
-# 2단계 · 색상, 패턴과 소재
-# ---------------------------------------------------------------------------
-def _build_step2(c: Controls) -> tuple[gr.Button, gr.Button]:
-    """패키지 색상, 표면 패턴과 마감을 선택하는 두 번째 단계를 구성합니다."""
-    step_header("STEP 02 · COLOR, PATTERN &amp; FINISH", "컬러 · 패턴 · 소재")
-    c["palette_name"] = gr.Dropdown(label="본체 컬러 / 패턴", choices=UNIFIED_PALETTE_CHOICES, value="포슬린 아이보리")
-    with gr.Row():
-        c["custom_color"] = gr.ColorPicker(label="직접 색상 선택", value="#FAF8F5", visible=False)
-        c["pattern_repeat"] = gr.Slider(label="패턴 밀도", minimum=1, maximum=8, step=1, value=3, visible=False)
-    c["pattern_img_path"] = gr.Image(label="커스텀 패턴 이미지 (자동 타일링)", type="filepath", height=104, visible=False)
-    with gr.Row():
-        c["finish_label"] = gr.Dropdown(label="표면 질감", choices=list(FINISH_MAP.keys()), value="새틴 실크")
-        c["backdrop_name"] = gr.Dropdown(label="배경", choices=list(STUDIO_BACKDROPS.keys()), value="갤러리 아이보리")
-    with gr.Row():
-        c["cap_label"] = gr.Dropdown(label="캡 · 손잡이 컬러", choices=list(CAP_COLOR_MAP.keys()), value="샴페인 골드")
-        c["auto_rotate"] = gr.Checkbox(label="360° 자동 회전", value=True)
-    with nav_row():
-        prev_btn = secondary_button("이전")
-        next_btn = primary_button("다음")
-    return prev_btn, next_btn
-
-
-# ---------------------------------------------------------------------------
-# 3단계 · 패키지 형태별 세부 설정
+# 1단계 · 패키지 선택 & 규격 (형태와 비율만 결정)
 # ---------------------------------------------------------------------------
 def _build_shape_groups(c: Controls) -> dict[str, Any]:
-    """각 패키지 형태의 조절 항목을 만들고 표시 여부를 제어할 그룹을 반환합니다."""
+    """각 패키지 형태의 표준 규격과 외형 옵션을 만들고 표시 여부를 제어할 그룹을 반환합니다."""
     g: dict[str, Any] = {}
 
     with gr.Column(visible=False) as g["box"]:
@@ -127,7 +90,6 @@ def _build_shape_groups(c: Controls) -> dict[str, Any]:
             c["box_w"] = gr.Slider(label="가로(W)", minimum=0.8, maximum=3.5, step=0.1, value=1.8)
             c["box_h"] = gr.Slider(label="세로(H)", minimum=0.8, maximum=3.5, step=0.1, value=2.4)
             c["box_d"] = gr.Slider(label="깊이(D)", minimum=0.5, maximum=3.0, step=0.1, value=1.0)
-        c["apply_all_sides"] = gr.Checkbox(label="뒷면 · 옆면에도 디자인 반복", value=False)
 
     with gr.Column(visible=True) as g["perfume"]:
         c["perfume_spec"] = gr.Dropdown(
@@ -152,15 +114,11 @@ def _build_shape_groups(c: Controls) -> dict[str, Any]:
         c["nozzle_label"] = gr.Dropdown(label="분사구 디자인", choices=list(NOZZLE_STYLE_MAP.keys()), value="캡형 미스트 스프레이")
         c["show_cap"] = gr.Checkbox(label="투명 보호 캡 (캡형 미스트용)", value=True)
 
-    # 향수병과 스프레이가 공유하는 크기 조절 항목이며, 직접 설정 모드에서만 슬라이더를 표시합니다.
+    # 향수병과 스프레이가 공유하는 커스텀 크기 슬라이더입니다.
     with gr.Column(visible=True) as g["bottle_dims"]:
         with gr.Row(visible=False) as g["bottle_custom"]:
             c["bottle_radius"] = gr.Slider(label="용기 폭", minimum=0.45, maximum=1.10, step=0.03, value=0.76)
             c["bottle_height"] = gr.Slider(label="용기 높이", minimum=1.35, maximum=3.20, step=0.05, value=2.15)
-        with gr.Row():
-            c["label_wrap_deg"] = gr.Slider(label="라벨 감싸기(°)", minimum=90, maximum=360, step=10, value=190)
-            c["label_height_ratio"] = gr.Slider(label="라벨 높이", minimum=0.35, maximum=0.92, step=0.02, value=0.70)
-        c["label_transparent"] = gr.Checkbox(label="라벨 배경 투명화", value=False)
 
     with gr.Column(visible=False) as g["tin"]:
         c["tin_spec"] = gr.Dropdown(
@@ -198,32 +156,172 @@ def _build_shape_groups(c: Controls) -> dict[str, Any]:
     return g
 
 
-def _build_step3(c: Controls) -> tuple[dict[str, Any], gr.Button, gr.Button]:
-    """선택한 패키지의 규격, 형태와 아트워크 위치를 조정하는 단계를 구성합니다."""
+def _build_step1(c: Controls) -> tuple[dict[str, Any], gr.Button]:
+    """패키지 종류와 표준 규격·외형 디테일을 고르는 첫 번째 단계를 구성합니다."""
     step_header(
-        "STEP 03 · SPEC &amp; DETAILS",
-        "규격 · 형태 · 디테일 커스텀",
-        "선택한 패키지의 표준 규격과 비율, 마감 디테일(캡·뚜껑·모서리) 및 아트워크 위치를 세밀하게 다듬으세요.",
+        "STEP 01 · SILHOUETTE &amp; SPEC",
+        "패키지 선택 &amp; 규격",
+        "원하는 패키지 형태와 표준 용량·규격, 캡·모서리·분사구 등 외형을 먼저 선택하세요.",
     )
+    c["product_choice"] = gr.Dropdown(label="패키지 종류 (6종)", choices=list(SILHOUETTE_MAP.keys()), value="향수 보틀")
     groups = _build_shape_groups(c)
+    with nav_row():
+        next_btn = primary_button("다음")
+    return groups, next_btn
+
+
+# ---------------------------------------------------------------------------
+# 2단계 · 디자인 · 패턴 · 컬러 (아트워크, AI 패턴·그림, 본체 컬러 통합)
+# ---------------------------------------------------------------------------
+def _build_step2(c: Controls) -> tuple[gr.Button, gr.Button, dict[str, Any]]:
+    """직접 업로드·AI 패턴/그림 생성·본체 컬러와 아트워크 배치를 한곳에서 설정합니다."""
+    step_header(
+        "STEP 02 · ARTWORK, PATTERN &amp; COLOR",
+        "디자인 · 패턴 · 컬러",
+        "직접 로고를 올리거나 AI로 반복 패턴·한 장 그림을 생성하고, 본체 컬러와 배치를 조절하세요.",
+    )
+    # 중복 업로드 UI를 없애고 AI 반복 패턴·한 장 그림 경로를 내부 상태로 깔끔하게 관리합니다.
+    c["pattern_img_path"] = gr.State(None)
+    c["single_art_img_path"] = gr.State(None)
+
+    ai_ui: dict[str, Any] = {}
+    ai_ui["source"] = gr.Radio(
+        label="아트워크 방식",
+        choices=["직접 업로드", "AI 패턴 · 그림 생성"],
+        value="직접 업로드",
+    )
+
+    with gr.Column(visible=True) as ai_ui["upload_group"]:
+        c["mockup_img_path"] = gr.Image(label="라벨 · 로고 아트워크 (선택)", type="filepath", height=180)
+        with gr.Row():
+            c["remove_white"] = gr.Checkbox(label="흰색 배경 투명화 (스티커 효과)", value=False)
+            c["white_thresh"] = gr.Slider(
+                label="배경 제거 민감도", minimum=200, maximum=252, step=1, value=238, visible=False
+            )
+
+    with gr.Column(visible=False) as ai_ui["ai_group"]:
+        if config.DEMO_MODE:
+            demo_items = list_demo_patterns()
+            tile_choices = [item.label for item in demo_items if item.mode == "tile"]
+            single_choices = [item.label for item in demo_items if item.mode == "single"]
+            gr.HTML(
+                '<div class="maison-status">'
+                "<strong>웹 데모 안내</strong> · 미리 생성된 오리지널 AI 패턴·그림 예시를 선택해 적용하고 PNG로 다운로드할 수 있습니다."
+                "</div>"
+            )
+            ai_ui["modes"] = gr.CheckboxGroup(
+                label="적용 모드 (복수 선택 가능)",
+                choices=["반복 패턴", "한 장 그림"],
+                value=["반복 패턴"],
+            )
+            ai_ui["demo_tile_dd"] = gr.Dropdown(
+                label="반복 패턴 예시",
+                choices=tile_choices,
+                value=tile_choices[0] if tile_choices else None,
+                visible=True,
+            )
+            ai_ui["demo_single_dd"] = gr.Dropdown(
+                label="한 장 그림 예시",
+                choices=single_choices,
+                value=single_choices[0] if single_choices else None,
+                visible=False,
+            )
+            ai_ui["demo_btn"] = primary_button("예시 패턴 · 그림 적용")
+        else:
+            ai_ui["prompt"] = gr.Textbox(
+                label="패턴 · 그림 설명",
+                placeholder="예: 빈티지 그린 바탕에 골드 별무늬와 리본 크리스마스 패턴",
+                lines=2,
+            )
+            ai_ui["modes"] = gr.CheckboxGroup(
+                label="생성 · 적용 모드 (복수 선택 가능)",
+                choices=["반복 패턴", "한 장 그림"],
+                value=["반복 패턴"],
+            )
+            ai_ui["gen_btn"] = primary_button("AI 패턴 · 그림 생성")
+
+        with gr.Row():
+            ai_ui["tile_preview"] = gr.Image(
+                label="반복 패턴 미리보기", type="filepath", interactive=False, height=120, visible=False
+            )
+            ai_ui["single_preview"] = gr.Image(
+                label="한 장 그림 미리보기", type="filepath", interactive=False, height=120, visible=False
+            )
+        with gr.Row():
+            ai_ui["tile_dl"] = gr.DownloadButton(
+                label="반복 패턴 (.PNG) 다운로드", visible=False, elem_classes=["maison-secondary-btn"]
+            )
+            ai_ui["single_dl"] = gr.DownloadButton(
+                label="한 장 그림 (.PNG) 다운로드", visible=False, elem_classes=["maison-secondary-btn"]
+            )
+
+    c["palette_name"] = gr.Dropdown(label="본체 컬러 / 기본 패턴", choices=UNIFIED_PALETTE_CHOICES, value="포슬린 아이보리")
+    with gr.Row():
+        c["custom_color"] = gr.ColorPicker(label="직접 색상 선택", value="#FAF8F5", visible=False)
+        c["pattern_repeat"] = gr.Slider(label="패턴 밀도", minimum=1, maximum=8, step=1, value=3, visible=False)
     with gr.Row():
         c["img_scale"] = gr.Slider(label="아트워크 크기", minimum=0.3, maximum=1.2, step=0.02, value=0.86)
         c["img_offset_y"] = gr.Slider(label="상하 위치", minimum=-1.0, maximum=1.0, step=0.05, value=0.0)
+
+    with nav_row():
+        prev_btn = secondary_button("이전")
+        next_btn = primary_button("다음")
+    return prev_btn, next_btn, ai_ui
+
+
+# ---------------------------------------------------------------------------
+# 3단계 · 소재 · 배경 & 마무리 연출
+# ---------------------------------------------------------------------------
+def _build_step3(c: Controls, g: dict[str, Any]) -> tuple[gr.Button, gr.Button]:
+    """표면 질감, 캡 컬러, 스튜디오 배경 및 형태별 라벨 마무리 옵션을 설정합니다."""
+    step_header(
+        "STEP 03 · FINISH &amp; STAGING",
+        "소재 · 배경 · 마무리",
+        "패키지 표면 질감과 캡 컬러, 스튜디오 배경을 고르고 라벨 마감 디테일을 정리하세요.",
+    )
+    with gr.Row():
+        c["finish_label"] = gr.Dropdown(label="표면 질감", choices=list(FINISH_MAP.keys()), value="새틴 실크")
+        c["cap_label"] = gr.Dropdown(label="캡 · 손잡이 컬러", choices=list(CAP_COLOR_MAP.keys()), value="샴페인 골드")
+    with gr.Row():
+        c["backdrop_name"] = gr.Dropdown(label="스튜디오 배경", choices=list(STUDIO_BACKDROPS.keys()), value="갤러리 아이보리")
+        c["auto_rotate"] = gr.Checkbox(label="360° 자동 회전", value=True)
+
+    # 2단계 흰색 배경 투명화와 자동 연동(중복 체크박스 제거)
+    c["label_transparent"] = gr.State(False)
+
+    with gr.Column(visible=False) as g["box_finish"]:
+        c["apply_all_sides"] = gr.Checkbox(label="박스 뒷면 · 옆면에도 디자인 반복", value=False)
+
+    with gr.Column(visible=True) as g["bottle_finish"]:
+        with gr.Row():
+            c["label_wrap_deg"] = gr.Slider(label="라벨 감싸기(°)", minimum=90, maximum=360, step=10, value=190)
+            c["label_height_ratio"] = gr.Slider(label="라벨 높이", minimum=0.35, maximum=0.92, step=0.02, value=0.70)
+
     with nav_row():
         prev_btn = secondary_button("이전")
         home_btn = secondary_button("처음으로")
-    return groups, prev_btn, home_btn
+    return prev_btn, home_btn
 
 
 # ---------------------------------------------------------------------------
 # 탭 구성
 # ---------------------------------------------------------------------------
-def _wire_visibility(c: Controls, g: dict[str, Any]) -> None:
+def _wire_visibility(c: Controls, g: dict[str, Any], last_base_palette: gr.State) -> None:
     """선택한 패키지와 프리셋에 따라 관련 조절 항목의 표시 상태를 연결합니다."""
     c["product_choice"].change(
         fn=on_silhouette_change,
         inputs=[c["product_choice"]],
-        outputs=[g["box"], g["perfume"], g["spray"], g["bottle_dims"], g["tin"], g["cup"], g["bag"]],
+        outputs=[
+            g["box"],
+            g["perfume"],
+            g["spray"],
+            g["bottle_dims"],
+            g["tin"],
+            g["cup"],
+            g["bag"],
+            g["box_finish"],
+            g["bottle_finish"],
+        ],
     )
     for spec_key, row_key in (
         ("box_preset", "box_custom"),
@@ -237,8 +335,8 @@ def _wire_visibility(c: Controls, g: dict[str, Any]) -> None:
 
     c["palette_name"].change(
         fn=on_palette_change,
-        inputs=[c["palette_name"]],
-        outputs=[c["custom_color"], c["pattern_img_path"], c["pattern_repeat"]],
+        inputs=[c["palette_name"], last_base_palette],
+        outputs=[c["custom_color"], c["pattern_repeat"], last_base_palette],
     )
     c["remove_white"].change(
         fn=on_remove_white_change,
@@ -256,15 +354,17 @@ def build_packaging_tab() -> PackagingTab:
             with gr.Column(scale=5, elem_classes=["atelier-panel", "wizard-panel"]):
                 stepper = gr.HTML(value=build_stepper_html(1, PKG_STEP_LABELS))
                 with wizard_step_body(visible=True) as step1:
-                    s1_next = _build_step1(controls)
+                    groups, s1_next = _build_step1(controls)
                 with wizard_step_body(visible=False) as step2:
-                    s2_prev, s2_next = _build_step2(controls)
+                    s2_prev, s2_next, ai_ui = _build_step2(controls)
                 with wizard_step_body(visible=False) as step3:
-                    groups, s3_prev, s3_home = _build_step3(controls)
+                    s3_prev, s3_home = _build_step3(controls, groups)
 
             # 오른쪽 실시간 3D 패키지 미리보기
             with gr.Column(scale=7, elem_classes=["stage-col"]):
                 mockup_viewer = gr.HTML(value=build_default_mockup_html())
+        alert_modal = gr.HTML(value="")
+        last_base_palette = gr.State("포슬린 아이보리")
 
     missing = set(MOCKUP_PARAMS) - controls.keys()
     assert not missing, f"Packaging controls missing for: {sorted(missing)}"
@@ -276,10 +376,64 @@ def build_packaging_tab() -> PackagingTab:
         PKG_STEP_LABELS,
         [(s1_next, 2), (s2_prev, 1), (s2_next, 3), (s3_prev, 2), (s3_home, 1)],
     )
-    _wire_visibility(controls, groups)
+    _wire_visibility(controls, groups, last_base_palette)
 
     mockup_inputs = [controls[name] for name in MOCKUP_PARAMS]
+    # 사용자 직접 조작(.input / 이미지 .upload·.clear)에만 반응시켜 AI 생성 후 중복 렌더링(2회)을 방지합니다.
+    user_triggers = []
     for ctrl in mockup_inputs:
-        ctrl.change(fn=build_mockup_view, inputs=mockup_inputs, outputs=[mockup_viewer])
+        if isinstance(ctrl, gr.State):
+            continue
+        if isinstance(ctrl, gr.Image):
+            user_triggers.extend([ctrl.upload, ctrl.clear])
+        elif hasattr(ctrl, "input"):
+            user_triggers.append(ctrl.input)
+        else:
+            user_triggers.append(ctrl.change)
+    gr.on(triggers=user_triggers, fn=build_mockup_view, inputs=mockup_inputs, outputs=[mockup_viewer])
+
+    ai_ui["source"].change(
+        fn=on_artwork_source_change,
+        inputs=[ai_ui["source"]],
+        outputs=[ai_ui["upload_group"], ai_ui["ai_group"]],
+    )
+
+    ai_outputs = [
+        controls["palette_name"],
+        controls["pattern_img_path"],
+        controls["single_art_img_path"],
+        ai_ui["tile_preview"],
+        ai_ui["single_preview"],
+        ai_ui["tile_dl"],
+        ai_ui["single_dl"],
+    ]
+    if "gen_btn" in ai_ui:
+        # mockup_viewer를 outputs에 포함해 AI 생성 중 오른쪽 프리뷰에 마름모 파동 로딩을 표시합니다.
+        ai_ui["gen_btn"].click(
+            fn=on_generate_ai_pattern,
+            inputs=[ai_ui["prompt"], ai_ui["modes"], controls["palette_name"], last_base_palette],
+            outputs=ai_outputs + [mockup_viewer, alert_modal],
+        ).then(
+            fn=refresh_mockup_if_no_alert,
+            inputs=[alert_modal] + mockup_inputs,
+            outputs=[mockup_viewer],
+        )
+    elif "demo_btn" in ai_ui:
+        ai_ui["modes"].change(
+            fn=on_demo_modes_change,
+            inputs=[ai_ui["modes"]],
+            outputs=[ai_ui["demo_tile_dd"], ai_ui["demo_single_dd"]],
+        )
+        ai_ui["demo_btn"].click(
+            fn=on_apply_demo_pattern,
+            inputs=[
+                ai_ui["modes"],
+                ai_ui["demo_tile_dd"],
+                ai_ui["demo_single_dd"],
+                controls["palette_name"],
+                last_base_palette,
+            ],
+            outputs=ai_outputs,
+        ).then(fn=build_mockup_view, inputs=mockup_inputs, outputs=[mockup_viewer])
 
     return PackagingTab(mockup_img=controls["mockup_img_path"])

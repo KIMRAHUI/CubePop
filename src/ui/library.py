@@ -86,6 +86,15 @@ def allocate_reels_export_path(base_name: str) -> str:
     return str(EXPORT_DIR / f"{_safe_stem(base_name, 'cubepop')}_reels_{token}.mp4")
 
 
+def save_pattern_export(img: Image.Image, prefix: str = "ai_pattern") -> str:
+    """AI로 생성한 패키지 패턴 PNG를 랜덤 토큰 파일명으로 저장하고 만료 파일을 정리합니다."""
+    prune_expired_exports(".png")
+    token = secrets.token_hex(6)
+    out_path = EXPORT_DIR / f"{_safe_stem(prefix, 'ai_pattern')}_{token}.png"
+    img.save(out_path, format="PNG")
+    return str(out_path)
+
+
 # ---------------------------------------------------------------------------
 # 이미지 처리 도우미
 # ---------------------------------------------------------------------------
