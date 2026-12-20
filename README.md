@@ -33,12 +33,12 @@ CubePop은 3D 아트토이 생성(`.glb`), 6종 패키지 3D 목업(`.glb` / `.p
 | 02 · Packaging Boutique | 설명 문장 → 반복 패턴 · 한 장 그림 생성 (`SDXL-Turbo` 디퓨전 모델) | 패키지 3D 모형 렌더링(`Three.js`) |
 | 03 · Reels Studio | 설명 프리셋 → 스튜디오 배경 생성 (`SDXL-Turbo`) | 턴테이블 렌더링, 한글 배너 · 영상 합성 |
 
-웹 데모(Hugging Face Space)에서는 GPU 생성 대신 3D 모델과 AI 패턴은 미리 만든 예시를, 릴스 배경은 코드로 즉시 그리는 절차적 배경을 사용합니다.
+웹 데모(Hugging Face Space)에서는 3D 모델은 미리 만든 예시를, 릴스 배경은 즉시 그리는 절차적 배경을 사용하며, 패키지 AI 패턴·그림은 ZeroGPU(`CUBEPOP_DEMO_ALLOW_AI_PATTERN=1`) 환경에서 프롬프트로 직접 생성하거나 미리 만든 예시를 선택할 수 있습니다. *(ZeroGPU 무료 티어는 하루 사용량 제한이 있을 수 있습니다.)*
 
 - **Local GPU Inference**: 모든 AI 추론(`SF3D`, `SDXL-Turbo`, `rembg`)이 로컬 8GB VRAM GPU 및 CPU에서 실행됩니다. *(브라우저 3D 뷰어 `Three.js` · `<model-viewer>` 및 웹폰트는 CDN을 사용하므로 인터넷 연결이 필요합니다.)*
 - **Two Editions**:
   - **로컬 GPU 버전 (기본)**: Windows 11 · Python 3.11 · NVIDIA CUDA GPU. 이미지 → 3D 생성(약 3초), SDXL-Turbo 패키지 패턴 · 릴스 배경 생성까지 전체 기능
-  - **웹 데모 버전 (`CUBEPOP_DEMO=1`)**: Hugging Face Space. 3D 생성 대신 `examples/`의 예시 갤러리를 보여주고, 패키지 AI 패턴은 미리 생성한 예시(`examples/patterns/`)로 적용하며, 릴스는 즉시 스튜디오 배경으로 제작. 같은 코드베이스에서 환경 변수로만 전환
+  - **웹 데모 버전 (`CUBEPOP_DEMO=1`)**: Hugging Face Space. 3D 생성 대신 `examples/`의 예시 갤러리를 보여주고, 패키지 AI 패턴은 ZeroGPU(`CUBEPOP_DEMO_ALLOW_AI_PATTERN=1`)에서 프롬프트 직접 생성(세션당 10분 5회·100자·금지어 안전 필터, 하루 무료 할당량 제한)과 미리 만든 예시(`examples/patterns/`)를 함께 제공하며, 릴스는 즉시 스튜디오 배경으로 제작. 같은 코드베이스에서 환경 변수로만 전환
 - **한글 폰트 내장**: 릴스 배너는 저장소에 포함된 `Noto Sans KR`(SIL OFL)을 우선 사용해 Windows · Linux 어디서나 한글이 깨지지 않음
 - **3-Step Wizard UX**: 각 탭을 `01 → 02 → 03` 3단계 위저드로 구성해 복잡한 파라미터를 단계별로 정리했습니다.
 

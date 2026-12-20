@@ -197,12 +197,14 @@ def translate_pattern_prompt(user_text: str, mode: str = "tile", color_hint: str
     if mode == "tile":
         parts.append(
             "seamless repeating tileable surface pattern, flat top-down 2D textile print, "
-            "even soft lighting, high aesthetic luxury packaging paper, no text, no watermark"
+            "even soft lighting, high aesthetic luxury packaging paper, "
+            "original pattern, no text, no logo, no people"
         )
     else:
         parts.append(
             "luxury boutique package front illustration artwork, centered balanced composition, "
-            "clean editorial graphic print, soft studio colors, no text, no watermark"
+            "clean editorial graphic print, soft studio colors, "
+            "original pattern, no text, no logo, no people"
         )
     return ", ".join(parts)
 
@@ -214,12 +216,19 @@ def generate_package_pattern(
     seed: int = 42,
     ref_image_bytes: Optional[bytes] = None,
     use_ref_palette: bool = False,
+    zerogpu: bool = False,
 ) -> tuple[Image.Image, dict[str, Any]]:
-    """릴스와 공유하는 SDXL-Turbo 파이프라인으로 512x512 패키지 패턴 또는 한 장 그림을 생성합니다."""
+    """릴스와 공유하는 SDXL-Turbo 파이프라인으로 512x512 패키지 패턴 또는 한 장 그림을 생성합니다.
+
+    - 로컬 8GB 경로(``zerogpu=False``): 3D 엔진을 CPU로 내리고 ``enable_model_cpu_offload``를 사용합니다.
+    - HF Space ZeroGPU 경로(``zerogpu=True``): ``enable_model_cpu_offload`` 없이 로드한 파이프라인을
+      ``@spaces.GPU`` 함수 내부에서 ``.to("cuda")``로 올려 추론합니다.
+    """
     from ..reels.background import SDXL_TURBO_LOCK, get_sdxl_turbo_pipe, offload_3d_engines
 
     t0 = time.perf_counter()
-    offload_3d_engines()
+    if not zerogpu:
+        offload_3d_engines()
 
     color_hint = (
         extract_palette_color_prompt(ref_image_bytes)
@@ -230,8 +239,8 @@ def generate_package_pattern(
     safe_steps = max(1, min(4, int(steps)))
 
     with SDXL_TURBO_LOCK:
-        pipe = get_sdxl_turbo_pipe()
-        use_offload = getattr(pipe, "_cpu_offload_enabled", False)
+        pipe = get_sdxl_turbo_pipe(use_cpu_offload=not zerogpu)
+        use_offload = (not zerogpu) and getattr(pipe, "_cpu_offload_enabled", False)
         if not use_offload and torch.cuda.is_available():
             pipe.to("cuda")
 
@@ -267,7 +276,7 @@ def generate_package_pattern(
         vram_gb = 0.0
         if torch.cuda.is_available():
             vram_gb = torch.cuda.max_memory_allocated() / (1024**3)
-            if not use_offload:
+            if not use_offload and not zerogpu:
                 pipe.to("cpu")
             gc.collect()
             torch.cuda.empty_cache()

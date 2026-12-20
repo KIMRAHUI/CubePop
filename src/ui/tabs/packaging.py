@@ -28,6 +28,7 @@ from ..handlers.packaging import (
     DEFAULT_MOCKUP_KWARGS,
     build_default_mockup_html,
     build_mockup_view,
+    can_use_demo_ai_pattern,
     on_apply_demo_pattern,
     on_artwork_source_change,
     on_custom_spec_change,
@@ -36,6 +37,7 @@ from ..handlers.packaging import (
     on_palette_change,
     on_remove_white_change,
     on_silhouette_change,
+    preload_zerogpu_sdxl_turbo,
     refresh_mockup_if_no_alert,
 )
 from ..presets import (
@@ -200,36 +202,19 @@ def _build_step2(c: Controls) -> tuple[gr.Button, gr.Button, dict[str, Any]]:
             )
 
     with gr.Column(visible=False) as ai_ui["ai_group"]:
-        if config.DEMO_MODE:
-            demo_items = list_demo_patterns()
-            tile_choices = [item.label for item in demo_items if item.mode == "tile"]
-            single_choices = [item.label for item in demo_items if item.mode == "single"]
-            gr.HTML(
-                '<div class="maison-status">'
-                "<strong>웹 데모 안내</strong> · 미리 생성된 오리지널 AI 패턴·그림 예시를 선택해 적용하고 PNG로 다운로드할 수 있습니다."
-                "</div>"
-            )
-            ai_ui["modes"] = gr.CheckboxGroup(
-                label="적용 모드 (복수 선택 가능)",
-                choices=["반복 패턴", "한 장 그림"],
-                value=["반복 패턴"],
-            )
-            ai_ui["demo_tile_dd"] = gr.Dropdown(
-                label="반복 패턴 예시",
-                choices=tile_choices,
-                value=tile_choices[0] if tile_choices else None,
-                visible=True,
-            )
-            ai_ui["demo_single_dd"] = gr.Dropdown(
-                label="한 장 그림 예시",
-                choices=single_choices,
-                value=single_choices[0] if single_choices else None,
-                visible=False,
-            )
-            ai_ui["demo_btn"] = primary_button("예시 패턴 · 그림 적용")
-        else:
+        # ZeroGPU 환경에서는 앱 시작 시점(GPU 함수 밖)에 SDXL-Turbo를 미리 로드해 30초 시간 초과를 방지합니다.
+        preload_zerogpu_sdxl_turbo()
+        allow_prompt_gen = can_use_demo_ai_pattern()
+        if allow_prompt_gen:
+            if config.DEMO_MODE:
+                gr.HTML(
+                    '<div class="maison-status">'
+                    "<strong>ZeroGPU 직접 생성</strong> · 처음 생성은 1~2분 걸릴 수 있어요. "
+                    "(최대 100자 · 세션당 10분 5회 · 하루 무료 할당량 제한)"
+                    "</div>"
+                )
             ai_ui["prompt"] = gr.Textbox(
-                label="패턴 · 그림 설명",
+                label="패턴 · 그림 설명 (최대 100자)",
                 placeholder="예: 빈티지 그린 바탕에 골드 별무늬와 리본 크리스마스 패턴",
                 lines=2,
             )
@@ -239,6 +224,43 @@ def _build_step2(c: Controls) -> tuple[gr.Button, gr.Button, dict[str, Any]]:
                 value=["반복 패턴"],
             )
             ai_ui["gen_btn"] = primary_button("AI 패턴 · 그림 생성")
+
+        if config.DEMO_MODE:
+            demo_items = list_demo_patterns()
+            tile_choices = [item.label for item in demo_items if item.mode == "tile"]
+            single_choices = [item.label for item in demo_items if item.mode == "single"]
+
+            def _build_demo_picker():
+                if not allow_prompt_gen:
+                    gr.HTML(
+                        '<div class="maison-status">'
+                        "<strong>웹 데모 안내</strong> · 미리 생성된 오리지널 AI 패턴·그림 예시를 선택해 적용하고 PNG로 다운로드할 수 있습니다."
+                        "</div>"
+                    )
+                    ai_ui["modes"] = gr.CheckboxGroup(
+                        label="적용 모드 (복수 선택 가능)",
+                        choices=["반복 패턴", "한 장 그림"],
+                        value=["반복 패턴"],
+                    )
+                ai_ui["demo_tile_dd"] = gr.Dropdown(
+                    label="반복 패턴 예시",
+                    choices=tile_choices,
+                    value=tile_choices[0] if tile_choices else None,
+                    visible=True,
+                )
+                ai_ui["demo_single_dd"] = gr.Dropdown(
+                    label="한 장 그림 예시",
+                    choices=single_choices,
+                    value=single_choices[0] if single_choices else None,
+                    visible=False,
+                )
+                ai_ui["demo_btn"] = primary_button("예시 패턴 · 그림 적용")
+
+            if allow_prompt_gen:
+                with gr.Accordion("또는 미리 만든 예시 패턴 · 그림 적용", open=False):
+                    _build_demo_picker()
+            else:
+                _build_demo_picker()
 
         with gr.Row():
             ai_ui["tile_preview"] = gr.Image(
@@ -365,6 +387,7 @@ def build_packaging_tab() -> PackagingTab:
                 mockup_viewer = gr.HTML(value=build_default_mockup_html())
         alert_modal = gr.HTML(value="")
         last_base_palette = gr.State("포슬린 아이보리")
+        rate_state = gr.State([])
 
     missing = set(MOCKUP_PARAMS) - controls.keys()
     assert not missing, f"Packaging controls missing for: {sorted(missing)}"
@@ -411,14 +434,15 @@ def build_packaging_tab() -> PackagingTab:
         # mockup_viewer를 outputs에 포함해 AI 생성 중 오른쪽 프리뷰에 마름모 파동 로딩을 표시합니다.
         ai_ui["gen_btn"].click(
             fn=on_generate_ai_pattern,
-            inputs=[ai_ui["prompt"], ai_ui["modes"], controls["palette_name"], last_base_palette],
-            outputs=ai_outputs + [mockup_viewer, alert_modal],
+            inputs=[ai_ui["prompt"], ai_ui["modes"], controls["palette_name"], last_base_palette, rate_state],
+            outputs=ai_outputs + [mockup_viewer, alert_modal, rate_state],
+            concurrency_limit=1,
         ).then(
             fn=refresh_mockup_if_no_alert,
             inputs=[alert_modal] + mockup_inputs,
             outputs=[mockup_viewer],
         )
-    elif "demo_btn" in ai_ui:
+    if "demo_btn" in ai_ui:
         ai_ui["modes"].change(
             fn=on_demo_modes_change,
             inputs=[ai_ui["modes"]],

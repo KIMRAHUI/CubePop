@@ -3,16 +3,13 @@
 from __future__ import annotations
 
 import logging
-import secrets
 from typing import Any, Optional
 
 import gradio as gr
 
-from ... import config
-from ...packaging import generate_package_pattern, list_demo_patterns
 from ...viewers import build_package_mockup_html
 from ..guards import clamp_float, safe_remove_white_background, sanitize_hex_color, validate_image_file
-from ..library import save_pattern_export, to_data_url
+from ..library import to_data_url
 from ..presets import (
     AI_PATTERN_LABEL,
     BAG_SPEC_PRESETS,
@@ -35,7 +32,17 @@ from ..presets import (
     STUDIO_BACKDROPS,
     TIN_SHAPE_MAP,
     TIN_SPEC_PRESETS,
-    UNIFIED_PALETTE_CHOICES,
+)
+from .packaging_ai import (
+    _HAS_SPACES,
+    _zerogpu_pattern_decorator,
+    build_alert_modal_html,
+    can_use_demo_ai_pattern,
+    on_apply_demo_pattern,
+    on_artwork_source_change,
+    on_demo_modes_change,
+    on_generate_ai_pattern,
+    preload_zerogpu_sdxl_turbo,
 )
 
 logger = logging.getLogger("cubepop.ui.packaging")
@@ -319,146 +326,6 @@ def on_remove_white_change(enabled: bool):
     return gr.update(visible=enabled), enabled
 
 
-def on_artwork_source_change(source: str):
-    """1단계 아트워크 입력 방식(직접 업로드 / AI 패턴·그림 생성)에 따라 영역을 전환합니다."""
-    is_ai = source == "AI 패턴 · 그림 생성"
-    return gr.update(visible=not is_ai), gr.update(visible=is_ai)
-
-
-def on_demo_modes_change(selected_modes: list[str] | None):
-    """데모 모드에서 선택한 생성 모드(반복 패턴 / 한 장 그림)에 맞춰 예시 드롭다운을 표시합니다."""
-    modes = selected_modes or []
-    return gr.update(visible=("반복 패턴" in modes)), gr.update(visible=("한 장 그림" in modes))
-
-
-def build_alert_modal_html(title: str, body: str, button_label: str = "확인") -> str:
-    """메종 큐브팝 스타일의 안내 모달 HTML을 생성합니다(매 호출 고유 nonce로 재표시 보장)."""
-    nonce = secrets.token_hex(4)
-    return (
-        f'<div class="maison-modal-backdrop" data-nonce="{nonce}" role="dialog" aria-modal="true" '
-        f'onclick="if(event.target===this){{this.remove();}}">'
-        f'  <div class="maison-modal-card">'
-        f'    <div class="maison-modal-emblem"><span></span></div>'
-        f'    <div class="maison-modal-eyebrow">MAISON CUBEPOP · ATELIER NOTICE</div>'
-        f'    <h2 class="maison-modal-title">{title}</h2>'
-        f'    <p class="maison-modal-body">{body}</p>'
-        f'    <button type="button" class="maison-modal-btn" '
-        f'            onclick="var m=this.closest(\'.maison-modal-backdrop\');if(m)m.remove();">'
-        f'      {button_label}'
-        f'    </button>'
-        f'  </div>'
-        f'</div>'
-    )
-
-
-def _no_change_ai_outputs(modal_html: str = ""):
-    """AI 패턴 생성을 건너뛸 때 9개 출력 슬롯(7개 UI + 프리뷰 유지 + 모달)을 반환합니다."""
-    return (*tuple(gr.update() for _ in range(8)), modal_html)
-
-
-def _no_change_demo_outputs():
-    """데모 예시 적용을 건너뛸 때 7개 출력 슬롯을 그대로 유지합니다."""
-    return tuple(gr.update() for _ in range(7))
-
-
-def _palette_update_for_ai(
-    want_tile: bool,
-    current_palette: Optional[str] = None,
-    last_base_palette: Optional[str] = None,
-):
-    """반복 패턴 적용 여부에 따라 본체 컬러 드롭다운 선택지와 값을 갱신합니다.
-
-    - 반복 패턴 적용 시: 드롭다운에 "AI 반복 패턴" 항목을 동적으로 추가해 선택합니다.
-    - 한 장 그림만 적용 시: 사용자가 골라 둔 본체 컬러를 보존하고, 직전이 AI 반복 패턴이었다면
-      그 전에 선택했던 기본 컬러(last_base_palette)로 되돌립니다.
-    """
-    if want_tile:
-        return gr.update(choices=[*UNIFIED_PALETTE_CHOICES, AI_PATTERN_LABEL], value=AI_PATTERN_LABEL)
-    if current_palette and current_palette != AI_PATTERN_LABEL and current_palette in UNIFIED_PALETTE_CHOICES:
-        preserved = current_palette
-    elif last_base_palette and last_base_palette in UNIFIED_PALETTE_CHOICES:
-        preserved = last_base_palette
-    else:
-        preserved = "포슬린 아이보리"
-    return gr.update(choices=list(UNIFIED_PALETTE_CHOICES), value=preserved)
-
-
-def on_generate_ai_pattern(
-    prompt_text: str,
-    selected_modes: list[str] | None,
-    current_palette: Optional[str] = None,
-    last_base_palette: Optional[str] = None,
-):
-    """SDXL-Turbo로 반복 패턴 및/또는 한 장 그림을 생성해 목업과 PNG 다운로드 슬롯에 반영합니다.
-
-    - 프롬프트 미입력 시 메종 안내 모달("프롬프트를 입력해주세요")을 띄우고 생성을 중단합니다.
-    - 반복 패턴만 선택: 반복 패턴 적용 + 기존 한 장 그림 해제 + 반복 패턴 PNG 1장 제공
-    - 한 장 그림만 선택: 한 장 그림 적용 + 기존 반복 패턴 해제(사용자 본체 컬러 보존) + 한 장 그림 PNG 1장 제공
-    - 둘 다 선택: 반복 패턴과 한 장 그림을 모두 생성·적용 + PNG 2장 모두 제공
-    """
-    if config.DEMO_MODE:
-        gr.Warning("웹 데모에서는 아래 예시 AI 패턴을 선택해 적용해 주세요.")
-        return _no_change_ai_outputs()
-
-    clean_prompt = (prompt_text or "").strip()
-    if not clean_prompt:
-        modal = build_alert_modal_html(
-            "프롬프트를 입력해주세요",
-            "원하시는 패턴이나 그림 설명을 입력한 뒤<br/><strong>AI 패턴 · 그림 생성</strong> 버튼을 눌러주세요.",
-        )
-        return _no_change_ai_outputs(modal_html=modal)
-
-    modes = selected_modes or []
-    want_tile = "반복 패턴" in modes
-    want_single = "한 장 그림" in modes
-    if not want_tile and not want_single:
-        modal = build_alert_modal_html(
-            "생성 모드를 선택해주세요",
-            "<strong>반복 패턴</strong> 또는 <strong>한 장 그림</strong> 중<br/>하나 이상을 체크해 주세요.",
-        )
-        return _no_change_ai_outputs(modal_html=modal)
-
-    try:
-        seed = secrets.randbelow(1_000_000)
-        tile_path: Optional[str] = None
-        single_path: Optional[str] = None
-
-        if want_tile:
-            tile_img, _ = generate_package_pattern(
-                prompt_text=clean_prompt,
-                mode="tile",
-                steps=4,
-                seed=seed,
-            )
-            tile_path = save_pattern_export(tile_img, prefix="pkg_tile")
-
-        if want_single:
-            single_img, _ = generate_package_pattern(
-                prompt_text=clean_prompt,
-                mode="single",
-                steps=4,
-                seed=seed + 1,
-            )
-            single_path = save_pattern_export(single_img, prefix="pkg_single")
-
-        palette_upd = _palette_update_for_ai(bool(tile_path), current_palette, last_base_palette)
-        return (
-            palette_upd,
-            tile_path,
-            single_path,
-            gr.update(value=tile_path, visible=bool(tile_path)),
-            gr.update(value=single_path, visible=bool(single_path)),
-            gr.update(value=tile_path, visible=bool(tile_path)),
-            gr.update(value=single_path, visible=bool(single_path)),
-            gr.update(),
-            "",
-        )
-    except Exception as exc:
-        logger.exception("AI pattern generation failed")
-        gr.Warning(f"AI 패턴 생성 중 오류가 발생했습니다: {exc}")
-        return _no_change_ai_outputs()
-
-
 def refresh_mockup_if_no_alert(alert_html: str, *mockup_args):
     """안내 모달이 표시된 경우 3D 프리뷰를 다시 그리지 않고 유지하며, 정상 생성 시에만 갱신합니다."""
     if alert_html:
@@ -466,42 +333,22 @@ def refresh_mockup_if_no_alert(alert_html: str, *mockup_args):
     return build_mockup_view(*mockup_args)
 
 
-def on_apply_demo_pattern(
-    selected_modes: list[str] | None,
-    tile_label: Optional[str] = None,
-    single_label: Optional[str] = None,
-    current_palette: Optional[str] = None,
-    last_base_palette: Optional[str] = None,
-):
-    """데모 모드에서 선택한 모드(반복 패턴 / 한 장 그림 / 둘 다)에 맞춰 예시 PNG를 적용합니다."""
-    modes = selected_modes or []
-    want_tile = "반복 패턴" in modes
-    want_single = "한 장 그림" in modes
-    if not want_tile and not want_single:
-        gr.Warning("반복 패턴 또는 한 장 그림 중 하나 이상을 선택해 주세요.")
-        return _no_change_demo_outputs()
-
-    items = list_demo_patterns()
-    by_label = {item.label: item for item in items}
-
-    tile_path: Optional[str] = None
-    single_path: Optional[str] = None
-    if want_tile:
-        item = by_label.get(tile_label or "") or next((it for it in items if it.mode == "tile"), None)
-        if item is not None:
-            tile_path = str(item.path)
-    if want_single:
-        item = by_label.get(single_label or "") or next((it for it in items if it.mode == "single"), None)
-        if item is not None:
-            single_path = str(item.path)
-
-    palette_upd = _palette_update_for_ai(bool(tile_path), current_palette, last_base_palette)
-    return (
-        palette_upd,
-        tile_path,
-        single_path,
-        gr.update(value=tile_path, visible=bool(tile_path)),
-        gr.update(value=single_path, visible=bool(single_path)),
-        gr.update(value=tile_path, visible=bool(tile_path)),
-        gr.update(value=single_path, visible=bool(single_path)),
-    )
+__all__ = [
+    "DEFAULT_MOCKUP_KWARGS",
+    "_HAS_SPACES",
+    "_zerogpu_pattern_decorator",
+    "build_alert_modal_html",
+    "build_default_mockup_html",
+    "build_mockup_view",
+    "can_use_demo_ai_pattern",
+    "on_apply_demo_pattern",
+    "on_artwork_source_change",
+    "on_custom_spec_change",
+    "on_demo_modes_change",
+    "on_generate_ai_pattern",
+    "on_palette_change",
+    "on_remove_white_change",
+    "on_silhouette_change",
+    "preload_zerogpu_sdxl_turbo",
+    "refresh_mockup_if_no_alert",
+]

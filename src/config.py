@@ -20,6 +20,7 @@ ENV_FILE = PROJECT_ROOT / ".env"
 
 DEMO_MODE = os.environ.get("CUBEPOP_DEMO") == "1"
 DEMO_ALLOW_CPU_GEN = os.environ.get("CUBEPOP_DEMO_ALLOW_CPU_GEN") == "1"
+DEMO_ALLOW_AI_PATTERN = os.environ.get("CUBEPOP_DEMO_ALLOW_AI_PATTERN") == "1"
 
 _LOCAL_HOSTS = ("localhost", "127.0.0.1")
 

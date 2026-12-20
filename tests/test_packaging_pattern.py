@@ -12,14 +12,18 @@ import torch
 from PIL import Image
 
 from src.packaging import (
+    MAX_PATTERN_PROMPT_LEN,
+    check_and_record_rate_limit,
     circular_conv2d_padding,
     extract_palette_color_prompt,
     list_demo_patterns,
     translate_pattern_prompt,
+    validate_pattern_prompt,
 )
 from src.reels.background import SDXL_TURBO_LOCK
 from src.ui.handlers.packaging import (
     DEFAULT_MOCKUP_KWARGS,
+    _zerogpu_pattern_decorator,
     build_mockup_view,
     on_apply_demo_pattern,
     on_generate_ai_pattern,
@@ -68,17 +72,19 @@ def test_circular_conv2d_padding_restores_even_on_exception():
 
 
 def test_translate_pattern_prompt_tile_and_single():
-    """한국어 패턴 설명이 반복 패턴/한 장 그림 모드에 맞는 영문 프롬프트로 변환되는지 확인합니다."""
+    """한국어 패턴 설명이 반복 패턴/한 장 그림 모드와 고정 안전 문구를 포함한 영문 프롬프트로 변환되는지 확인합니다."""
     p_tile = translate_pattern_prompt("파스텔 별무늬", mode="tile", color_hint="warm cream color palette")
     assert "soft pastel" in p_tile
     assert "star motif pattern" in p_tile
     assert "seamless repeating tileable" in p_tile
     assert "warm cream color palette" in p_tile
+    assert "original pattern, no text, no logo, no people" in p_tile
 
     p_single = translate_pattern_prompt("레트로 체크", mode="single")
     assert "retro vintage" in p_single
     assert "gingham plaid check" in p_single
     assert "package front illustration" in p_single
+    assert "original pattern, no text, no logo, no people" in p_single
 
 
 def test_extract_palette_color_prompt_from_image():
@@ -219,7 +225,160 @@ def test_generate_ai_pattern_empty_prompt_returns_modal(monkeypatch):
 
     monkeypatch.setattr(config, "DEMO_MODE", False)
     result = on_generate_ai_pattern("   ", ["반복 패턴"])
-    assert len(result) == 9
-    modal_html = result[-1]
+    assert len(result) == 10
+    modal_html = result[-2]
     assert "maison-modal-backdrop" in modal_html
     assert "프롬프트를 입력해주세요" in modal_html
+
+
+def test_safety_filter_blocks_banned_prompts_and_allows_original(monkeypatch):
+    """한국어·영어 유해 표현과 실존 인물·유명 캐릭터·브랜드 요청을 차단하고 오리지널 패턴은 허용하는지 확인합니다."""
+    from src import config
+
+    blocked_samples = [
+        "누드 일러스트 패턴",
+        "bloody gore weapon pattern",
+        "bomb attack dark pattern",
+        "피카츄 별무늬 패턴",
+        "마블 코믹스 패턴",
+        "원피스 루피 패턴",
+        "hello kitty pastel pattern",
+        "샤넬 로고 체크 패턴",
+        "Louis Vuitton monogram",
+        "supreme logo pattern",
+        "아이유 얼굴 일러스트",
+        "portrait of elon musk",
+    ]
+    for text in blocked_samples:
+        ok, title, _body = validate_pattern_prompt(text)
+        assert not ok, f"차단되어야 할 프롬프트가 통과됨: {text}"
+        assert title
+
+    for safe_text in (
+        "빈티지 그린 바탕에 골드 별무늬와 리본 크리스마스 패턴",
+        "pastel lavender stars and delicate botanical leaves",
+        "민트 화이트 깅엄 체크",
+        "마블 패턴",
+        "원피스 패턴",
+        "peanut pattern",
+        "peanuts pattern",
+        "bath bomb 패키지",
+        "supreme luxury gold pattern",
+    ):
+        ok, title, body = validate_pattern_prompt(safe_text)
+        assert ok and not title and not body, f"정상 프롬프트가 오탐 차단됨: {safe_text}"
+
+    # 핸들러에서도 금지어는 추론 없이 안내 모달을 반환해야 합니다.
+    monkeypatch.setattr(config, "DEMO_MODE", True)
+    monkeypatch.setattr(config, "DEMO_ALLOW_AI_PATTERN", True)
+    res = on_generate_ai_pattern("피카츄 패턴", ["반복 패턴"])
+    assert "maison-modal-backdrop" in res[-2]
+    assert "허용되지 않는 요청입니다" in res[-2]
+
+
+def test_safety_filter_enforces_prompt_max_length(monkeypatch):
+    """100자를 초과하는 프롬프트를 차단하고 안내 모달을 반환하는지 확인합니다."""
+    from src import config
+
+    long_prompt = "별" * (MAX_PATTERN_PROMPT_LEN + 1)
+    ok, title, _ = validate_pattern_prompt(long_prompt)
+    assert not ok
+    assert "너무 깁니다" in title
+
+    monkeypatch.setattr(config, "DEMO_MODE", True)
+    monkeypatch.setattr(config, "DEMO_ALLOW_AI_PATTERN", True)
+    res = on_generate_ai_pattern(long_prompt, ["반복 패턴"])
+    assert "maison-modal-backdrop" in res[-2]
+    assert "100자" in res[-2]
+
+
+def test_rate_limit_blocks_after_five_in_ten_minutes():
+    """세션당 10분 5회 생성 제한이 6번째 요청을 차단하고 10분 경과 후 다시 허용하는지 확인합니다."""
+    ts: list[float] = []
+    for i in range(5):
+        allowed, ts, wait_sec = check_and_record_rate_limit(ts, now=1000.0 + i * 10.0)
+        assert allowed is True and wait_sec == 0
+
+    allowed, ts_after, wait_sec = check_and_record_rate_limit(ts, now=1050.0)
+    assert allowed is False
+    assert wait_sec > 0
+    assert len(ts_after) == 5
+
+    # 첫 요청으로부터 10분(600초) 경과 후에는 다시 허용됩니다.
+    allowed_later, ts_later, wait_later = check_and_record_rate_limit(ts_after, now=1601.0)
+    assert allowed_later is True
+    assert wait_later == 0
+    assert len(ts_later) == 5
+
+
+def test_demo_ai_pattern_ui_flag_toggles_prompt_and_keeps_examples(monkeypatch):
+    """CUBEPOP_DEMO_ALLOW_AI_PATTERN 꺼짐/켜짐에 따라 프롬프트 UI가 분기되고 예시 선택은 유지되는지 확인합니다."""
+    from src import config
+    from src.ui.layout import create_app
+
+    def _collect_labels(blocks) -> list[str]:
+        labels: list[str] = []
+        for comp in blocks.blocks.values():
+            for attr in ("label", "value"):
+                val = getattr(comp, attr, None)
+                if isinstance(val, str):
+                    labels.append(val)
+        return labels
+
+    monkeypatch.setattr(config, "DEMO_MODE", True)
+    monkeypatch.setattr(config, "DEMO_ALLOW_AI_PATTERN", False)
+    off_labels = _collect_labels(create_app())
+    assert not any("패턴 · 그림 설명" in s for s in off_labels)
+    assert any("예시 패턴 · 그림 적용" in s for s in off_labels)
+
+    monkeypatch.setattr(config, "DEMO_ALLOW_AI_PATTERN", True)
+    on_labels = _collect_labels(create_app())
+    assert any("패턴 · 그림 설명" in s for s in on_labels)
+    assert any("AI 패턴 · 그림 생성" in s for s in on_labels)
+    assert any("예시 패턴 · 그림 적용" in s for s in on_labels)
+
+
+def test_zerogpu_decorator_passthrough_without_spaces():
+    """spaces가 미설치된 로컬 환경에서는 ZeroGPU 데코레이터가 함수를 그대로 통과시키는지 확인합니다."""
+    def _sample(x: int) -> int:
+        return x * 2
+
+    wrapped = _zerogpu_pattern_decorator(_sample)
+    assert wrapped(21) == 42
+
+
+def test_zerogpu_preload_runs_outside_gpu_and_falls_back_on_error(monkeypatch):
+    """ZeroGPU 조건에서만 시작 시 사전 로딩이 실행되고, 실패 시 예외 없이 예시 모드로 대체되는지 확인합니다."""
+    from src import config
+    from src.reels import background as reels_bg
+    from src.ui.handlers import packaging_ai
+
+    calls: list[bool] = []
+
+    def _fake_loader(*, use_cpu_offload: bool = True):
+        calls.append(use_cpu_offload)
+        return object()
+
+    monkeypatch.setattr(reels_bg, "get_sdxl_turbo_pipe", _fake_loader)
+    monkeypatch.setattr(packaging_ai, "_ZEROGPU_PRELOAD_FAILED", False)
+
+    # 1) 로컬 환경(DEMO_MODE=False): 사전 로딩을 건너뛰어 지연 로딩 경로를 유지합니다.
+    monkeypatch.setattr(config, "DEMO_MODE", False)
+    monkeypatch.setattr(config, "DEMO_ALLOW_AI_PATTERN", True)
+    monkeypatch.setattr(packaging_ai, "_HAS_SPACES", True)
+    assert packaging_ai.preload_zerogpu_sdxl_turbo() is False
+    assert calls == []
+
+    # 2) ZeroGPU 데모 활성 시: use_cpu_offload=False로 사전 로딩을 수행합니다.
+    monkeypatch.setattr(config, "DEMO_MODE", True)
+    assert packaging_ai.preload_zerogpu_sdxl_turbo() is True
+    assert calls == [False]
+    assert packaging_ai.can_use_demo_ai_pattern() is True
+
+    # 3) 사전 로딩 실패 시: 앱이 죽지 않고 예시 패턴 전용 모드로 안전하게 대체됩니다.
+    def _failing_loader(*, use_cpu_offload: bool = True):
+        raise RuntimeError("hub download failed")
+
+    monkeypatch.setattr(reels_bg, "get_sdxl_turbo_pipe", _failing_loader)
+    assert packaging_ai.preload_zerogpu_sdxl_turbo() is False
+    assert packaging_ai.can_use_demo_ai_pattern() is False

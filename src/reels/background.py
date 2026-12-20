@@ -49,13 +49,17 @@ def offload_3d_engines() -> None:
         logger.warning("Could not offload SPAR3D before SDXL-Turbo: %s", exc)
 
 
-def get_sdxl_turbo_pipe():
-    """릴스 배경과 패키지 패턴 생성이 공유하는 SDXL-Turbo 파이프라인을 반환합니다."""
-    return _get_sdxl_turbo_pipe()
+def get_sdxl_turbo_pipe(*, use_cpu_offload: bool = True):
+    """릴스 배경과 패키지 패턴 생성이 공유하는 SDXL-Turbo 파이프라인을 반환합니다.
+
+    ``use_cpu_offload=False``(ZeroGPU 경로)에서는 ``enable_model_cpu_offload()``를 생략하고
+    호출 측의 ``@spaces.GPU`` 함수 안에서 ``pipe.to("cuda")``로 올려 공식 방식으로 실행합니다.
+    """
+    return _get_sdxl_turbo_pipe(use_cpu_offload=use_cpu_offload)
 
 
-def _get_sdxl_turbo_pipe():
-    """SDXL-Turbo 파이프라인을 필요할 때 한 번만 불러와 8GB VRAM 안전 모드로 재사용합니다."""
+def _get_sdxl_turbo_pipe(*, use_cpu_offload: bool = True):
+    """SDXL-Turbo 파이프라인을 필요할 때 한 번만 불러와 재사용합니다."""
     global _SDXL_TURBO_PIPE
     if _SDXL_TURBO_PIPE is not None:
         return _SDXL_TURBO_PIPE
@@ -73,13 +77,13 @@ def _get_sdxl_turbo_pipe():
     except Exception as exc:
         logger.warning("SDXL-Turbo memory slicing unavailable: %s", exc)
 
-    if torch.cuda.is_available():
+    pipe._cpu_offload_enabled = False
+    if use_cpu_offload and torch.cuda.is_available():
         try:
             pipe.enable_model_cpu_offload()
             pipe._cpu_offload_enabled = True
         except Exception as exc:
             logger.warning("enable_model_cpu_offload unavailable (%s); falling back to CUDA", exc)
-            pipe._cpu_offload_enabled = False
     _SDXL_TURBO_PIPE = pipe
     return _SDXL_TURBO_PIPE
 
